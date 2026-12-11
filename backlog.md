@@ -6,7 +6,7 @@ item, delete it in the same PR; when you defer something, add it here.
 ## Technical
 
 1. **Route-level and E2E tests.** Unit and integration tests cover services, server-function logic, operator routes and components; no test exercises route loaders/pages end to end in a browser.
-2. **Contract tests for server functions.** Operator routes assert exact payloads; the server-function responses (`types/api/*`) are not locked by tests.
+2. **Contract tests for server functions.** `tests/actions` assert payloads case by case, but no contract suite ties the `types/api/*` shapes to what every handler returns.
 3. **HTTP status semantics on operator routes.** Validation failures and `not-found` still answer `200` with a failure body (`services/route/defineHandlers.ts`); only `405` and `429` use real status codes.
 4. **Env validation.** `env/server.ts` throws lazily on first read. A Workers env only exists per request, so a check has to run on the first request (or at deploy time), not at module load.
 5. **Real auth for edit/admin actions.** Every write is gated by one shared `SECRET` (rate-limited, constant-time compared); operator routes use the same password as the content forms.

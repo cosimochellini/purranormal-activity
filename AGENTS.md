@@ -169,7 +169,7 @@ stale lines instead of annotating them; git keeps the history.
 | work finished or deliberately deferred           | `backlog.md` (remove done items, add new deferrals)                                          |
 | a new doc                                        | the doc list in `tests/docs/livingDocs.test.ts`, README Documentation                        |
 
-`tests/docs/livingDocs.test.ts` enforces the mechanical part in CI: repo paths, file names (dotfiles excepted),
+`tests/docs/livingDocs.test.ts` enforces the mechanical part in CI: repo paths, file names (`.md`/`.ts`/`.tsx`/`.json`-style sources, dotfiles excepted),
 `pnpm <script>` commands, env vars and identifiers named in inline code spans must exist, links and anchors
 must resolve, and
 the docs must list every route, script and env var. The PR template asks for the rest.

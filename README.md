@@ -203,7 +203,7 @@ CI runs lint, typecheck and tests with coverage on PRs to `main`. Docs are livin
 documents: update them in the same PR as the code — the map of what to update
 lives in [`AGENTS.md`](./AGENTS.md#keeping-docs-alive), and
 `tests/docs/livingDocs.test.ts` fails when docs name (in inline code) paths,
-file names (dotfiles excepted), `pnpm <script>` commands, env vars or identifiers that do not exist, link to a
+source file names (dotfiles excepted), `pnpm <script>` commands, env vars or identifiers that do not exist, link to a
 missing file or heading, or leave out a route, a script or an env var.
 
 ## License
