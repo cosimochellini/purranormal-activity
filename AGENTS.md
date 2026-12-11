@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Instructions for coding agents. Setup, dev server, deploy and every `pnpm` script live in
+Instructions for coding agents. Setup, dev server, deploy and every `pnpm` script (except the `prepare` hook) live in
 [README.md](./README.md); the domain glossary is [CONTEXT.md](./CONTEXT.md). These docs are
 **living documents**: read [Keeping docs alive](#keeping-docs-alive) before you finish a change.
 
@@ -108,7 +108,7 @@ Three tables in Turso (SQLite): `log` (events with title, description, status, i
 **Server-only (read lazily through `serverEnv` in `env/server.ts`):**
 
 - `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `OPENAI_API_KEY`, `SECRET` — required; throw on first read when missing
-- `TELEGRAM_BOT_API_KEY`, `TELEGRAM_BOT_CHAT_IDS` (comma-separated) — optional; notifications are skipped with a warning when unset
+- `TELEGRAM_BOT_API_KEY`, `TELEGRAM_BOT_CHAT_IDS` (comma-separated) — optional; when unset the Telegram fan-out is skipped with a warning and "Send Notification" reports a failure
 
 **Cloudflare bindings (`wrangler.jsonc`, not env vars):**
 
@@ -156,20 +156,20 @@ Mystical, whimsical, playful fairy-tale tone: a magical kitten causes the mischi
 Docs change **in the same PR** as the code they describe. Write what is true now and delete
 stale lines instead of annotating them; git keeps the history.
 
-| When a change touches…                           | Update                                                                |
-| ------------------------------------------------ | --------------------------------------------------------------------- |
-| a route under `start/routes/`                    | AGENTS.md Routes, README Core Routes, `wiki/manual-test.md`           |
-| `services/imagePipeline/`, queues or cron        | AGENTS.md Data Flow / bindings, CONTEXT.md                            |
-| a new module or public surface under `services/` | a CONTEXT.md entry, AGENTS.md Directory Layout                        |
-| an env var or binding                            | `.env.example`, AGENTS.md Environment Variables, `pnpm cf-typegen`    |
-| a `package.json` script                          | README Scripts                                                        |
-| setup, dev or deploy steps                       | README                                                                |
-| UI copy or a user flow                           | `wiki/manual-test.md`                                                 |
-| a convention, gotcha or quality gate             | AGENTS.md                                                             |
-| work finished or deliberately deferred           | `backlog.md` (remove done items, add new deferrals)                   |
-| a new doc                                        | the doc list in `tests/docs/livingDocs.test.ts`, README Documentation |
+| When a change touches…                           | Update                                                                                       |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| a route under `start/routes/`                    | AGENTS.md Routes, README Core Routes, `wiki/manual-test.md`                                  |
+| `services/imagePipeline/`, queues or cron        | AGENTS.md Data Flow / bindings, CONTEXT.md                                                   |
+| a new module or public surface under `services/` | a CONTEXT.md entry, AGENTS.md Directory Layout                                               |
+| an env var or binding                            | `.env.example`, AGENTS.md Environment Variables, README Production config, `pnpm cf-typegen` |
+| a `package.json` script                          | README Scripts                                                                               |
+| setup, dev or deploy steps                       | README                                                                                       |
+| UI copy or a user flow                           | `wiki/manual-test.md`                                                                        |
+| a convention, gotcha or quality gate             | AGENTS.md                                                                                    |
+| work finished or deliberately deferred           | `backlog.md` (remove done items, add new deferrals)                                          |
+| a new doc                                        | the doc list in `tests/docs/livingDocs.test.ts`, README Documentation                        |
 
 `tests/docs/livingDocs.test.ts` enforces the mechanical part in CI: repo paths, file names,
-scripts, env vars and identifiers named in inline code spans must exist, links and anchors
+`pnpm <script>` commands, env vars and identifiers named in inline code spans must exist, links and anchors
 must resolve, and
 the docs must list every route, script and env var. The PR template asks for the rest.

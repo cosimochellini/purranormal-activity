@@ -106,7 +106,7 @@ every configured Telegram chat; tests inject `createRecordingEscalator`
 All LLM text generation (`services/storyForge/`), behind one `storyForge`
 object: `questions` (refine step), `logDetails` (title, description,
 categories, image description), `imagePrompt`, `telegramMessage`, plus a
-cached `categories` reader. Every call returns an `AIResult` — `ok` with a
+cached `categories` reader. Every call except `categories` returns an `AIResult` — `ok` with a
 value, or an `AIError` of `parse`, `model` or `validation`. Only `validation`
 is deterministic enough for the pipeline to give up without retrying.
 
@@ -150,8 +150,9 @@ into the `FriendlyMessages` each caller passes in.
 `services/notifier/`: the "a new log exists" fan-out. `notifier.notify` asks
 `storyForge.telegramMessage` for the text, then sends it with the cover via
 `sendPhoto` / `sendMessage` (`services/telegram/`) to every chat in
-`TELEGRAM_BOT_CHAT_IDS`, returning a `NotifyOutcome`. No chats configured
-means a logged skip, not an error.
+`TELEGRAM_BOT_CHAT_IDS`, returning a `NotifyOutcome`. It runs only from the
+"Send Notification" button (`notifyLog`), never on submit. With no chats
+configured it logs a skip and `notifyLog` answers `Telegram fan-out failed`.
 
 ## edge cache
 

@@ -79,8 +79,15 @@ prefer the direct command during setup. Against the production database, read
 "Schema drift" in [`backlog.md`](./backlog.md) first.
 
 A fresh database has no categories, and there is no seed script or admin UI:
-insert rows into `category` (`name`, `icon`) by hand. Until then `/new` cannot
-attach a category and every edit is rejected.
+insert them by hand. `created_at`/`updated_at` are required epoch milliseconds,
+and `icon` must be a key of `components/common/Category/Icons.tsx` (anything else
+renders the question-mark icon). Until then `/new` cannot attach a category and
+every edit is rejected.
+
+```sql
+INSERT INTO category (name, icon, created_at, updated_at)
+VALUES ('Levitation', 'ghost', unixepoch() * 1000, unixepoch() * 1000);
+```
 
 ## Development
 
@@ -152,7 +159,7 @@ minute from one IP they answer `429`.
 ### Production config
 
 - Server-only variables are Worker secrets, set with `pnpm exec wrangler secret put <NAME>`: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `OPENAI_API_KEY`, `SECRET`, and optionally `TELEGRAM_BOT_API_KEY`, `TELEGRAM_BOT_CHAT_IDS`.
-- `VITE_APP_URL` and `VITE_CLOUDFLARE_PUBLIC_URL` are baked into the bundle at build time from the `.env` of the machine that runs `pnpm run deploy`.
+- `VITE_APP_URL` and `VITE_CLOUDFLARE_PUBLIC_URL` are baked into the bundle at build time from the `.env` of the machine that runs `pnpm run deploy`: set `VITE_APP_URL` to the production origin first, or canonical/OG links point at localhost.
 
 ### Deploy
 
@@ -192,7 +199,7 @@ CI runs lint, typecheck and tests with coverage on PRs to `main`. Docs are livin
 documents: update them in the same PR as the code — the map of what to update
 lives in [`AGENTS.md`](./AGENTS.md#keeping-docs-alive), and
 `tests/docs/livingDocs.test.ts` fails when docs name (in inline code) paths,
-file names, scripts, env vars or identifiers that do not exist, link to a
+file names, `pnpm <script>` commands, env vars or identifiers that do not exist, link to a
 missing file or heading, or leave out a route, a script or an env var.
 
 ## License

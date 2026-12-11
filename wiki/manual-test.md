@@ -294,12 +294,12 @@
 
 #### TC-EDIT-005: Cover Upload
 
-| Field               | Value                                                                                                                                                                                                                                                                                        |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Priority**        | Medium                                                                                                                                                                                                                                                                                       |
-| **Prerequisites**   | Existing event                                                                                                                                                                                                                                                                               |
-| **Steps**           | 1. Open `/{id}/edit`<br>2. Tap the refresh icon at the bottom-right of the cover (aria-label "Update image") with the secret empty<br>3. Desktop only (the mobile picker offers images only): enter the secret, pick a non-image file<br>4. Pick an image over 5 MB<br>5. Pick a valid image |
-| **Expected Result** | - Step 2: "Enter the secret first"<br>- Step 3: "File must be an image"<br>- Step 4: "File is too large (max 5 MB)"<br>- Step 5: new cover visible                                                                                                                                           |
+| Field               | Value                                                                                                                                                                                                                                                                                                                                              |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Priority**        | Medium                                                                                                                                                                                                                                                                                                                                             |
+| **Prerequisites**   | Existing event                                                                                                                                                                                                                                                                                                                                     |
+| **Steps**           | 1. Open `/{id}/edit`<br>2. Tap the refresh icon at the bottom-right of the cover (aria-label "Update image") with the secret empty<br>3. Desktop only (the mobile picker offers images only): enter the secret, tap the icon, pick a non-image file<br>4. Tap the icon again, pick an image over 5 MB<br>5. Tap the icon again, pick a valid image |
+| **Expected Result** | - Step 2: "Enter the secret first"<br>- Step 3: "File must be an image"<br>- Step 4: "File is too large (max 5 MB)"<br>- Step 5: new cover visible                                                                                                                                                                                                 |
 
 #### TC-EDIT-006: Rate Limit on Secret
 
@@ -423,11 +423,11 @@
 
 #### TC-EDGE-009: Disconnection During Submit
 
-| Field               | Value                                                                                                            |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| **Priority**        | High                                                                                                             |
-| **Steps**           | 1. Start submitting new log<br>2. Disable network during loading                                                 |
-| **Expected Result** | - User-friendly error shown<br>- Message: "Unable to connect to the server..."<br>- "Try Again" option available |
+| Field               | Value                                                                                                                                                                                                                   |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Priority**        | High                                                                                                                                                                                                                    |
+| **Steps**           | 1. Tap "Record Supernatural Event"<br>2. Disable network during loading                                                                                                                                                 |
+| **Expected Result** | - User-friendly error shown<br>- Message: "Unable to connect to the server..." (during "Save event" instead: "Unable to save the event. Please check your connection and try again.")<br>- "Try Again" option available |
 
 #### TC-EDGE-010: Double Tap Submit
 
