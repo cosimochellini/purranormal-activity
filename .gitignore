@@ -136,3 +136,4 @@ dist
 
 # Agent-created git worktrees (see .claude/worktrees)
 .claude/worktrees/
+.claude/scheduled_tasks.lock

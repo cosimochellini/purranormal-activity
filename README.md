@@ -1,27 +1,36 @@
 # Purranormal Activity
 
-Track magical mishaps and spooky shenanigans of an enchanted kitten. This project is now powered by TanStack Start and deployed on Cloudflare Workers.
+Track magical mishaps and spooky shenanigans of an enchanted kitten. Built with TanStack Start and deployed on Cloudflare Workers.
 
 ![Hero](https://raw.githubusercontent.com/cosimochellini/purranormal-activity/refs/heads/main/images/hero.webp)
 
 ## Live
 
-- Production: [https://purranormal-activity.workers.dev](https://purranormal-activity.workers.dev)
+- Production: [https://purranormal-activity.grandekello.workers.dev](https://purranormal-activity.grandekello.workers.dev)
 
 ## Stack
 
 - Framework: [TanStack Start](https://tanstack.com/start) + [TanStack Router](https://tanstack.com/router)
-- Runtime/Deploy: [Cloudflare Workers](https://developers.cloudflare.com/workers/)
+- Runtime/Deploy: [Cloudflare Workers](https://developers.cloudflare.com/workers/) (Queues, R2, cron)
 - Build tool: [Vite](https://vite.dev/)
 - Language: [TypeScript](https://www.typescriptlang.org/)
 - DB: [Turso](https://turso.tech/) + [Drizzle ORM](https://orm.drizzle.team/)
+- AI: [OpenAI](https://platform.openai.com/) via the [AI SDK](https://ai-sdk.dev/)
 - Styling: [Tailwind CSS](https://tailwindcss.com/)
-- Lint/format: [Biome](https://biomejs.dev/)
+- Lint/format: [Biome](https://biomejs.dev/) · Tests: [Vitest](https://vitest.dev/)
+
+## Documentation
+
+- [`AGENTS.md`](./AGENTS.md) — architecture, data flow, conventions, and how the docs are kept up to date (read by Claude Code via `CLAUDE.md`, and by Cursor/Copilot/Codex)
+- [`CONTEXT.md`](./CONTEXT.md) — domain glossary (image pipeline, queue, claim, sweeper, …)
+- [`backlog.md`](./backlog.md) — known gaps and deferred work
+- [`wiki/manual-test.md`](./wiki/manual-test.md) — manual QA test cases
 
 ## Requirements
 
-- Node.js `26.x`
-- `pnpm`
+- Node.js — the version in [`.nvmrc`](./.nvmrc) (`engines` in `package.json` is enforced)
+- pnpm — the version in `packageManager` (`corepack enable` picks it up)
+- A Cloudflare account on the Workers Paid plan (Queues), a Turso database, an OpenAI key
 
 ## Setup
 
@@ -31,15 +40,13 @@ Track magical mishaps and spooky shenanigans of an enchanted kitten. This projec
 pnpm install
 ```
 
-2. Create local env file:
+2. Create local env file and fill it in (every variable is described in [`AGENTS.md`](./AGENTS.md#environment-variables)):
 
 ```bash
 cp .env.example .env
 ```
 
-3. Fill `.env` with required values.
-
-4. Authenticate with Cloudflare:
+3. Authenticate with Cloudflare:
 
 ```bash
 pnpm exec wrangler login
@@ -51,7 +58,7 @@ so local dev and preview read and write the **real** bucket instead of a simulat
 local one — which keeps uploaded covers resolvable from the public R2 host, but
 means image upload and deletion fail until you have logged in.
 
-5. Create the image-generation queues (once per Cloudflare account):
+4. Create the image-generation queues (once per Cloudflare account):
 
 ```bash
 pnpm exec wrangler queues create purranormal-image-jobs
@@ -59,120 +66,125 @@ pnpm exec wrangler queues create purranormal-image-jobs-dlq
 ```
 
 Both must exist **before** the first deploy — a producer binding to a missing
-queue is a hard deploy failure. Queues require the Workers Paid plan.
+queue is a hard deploy failure.
 
-6. Apply the database schema (adds `log.attempts`, used as the generation
-   attempt budget):
+5. Apply the database schema (needs `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` in `.env`):
 
 ```bash
-npx drizzle-kit push
+pnpm exec drizzle-kit push
 ```
 
 `pnpm generate` does the same thing but bumps the package version first, so
-prefer the direct command during setup.
+prefer the direct command during setup. Against the production database, read
+"Schema drift" in [`backlog.md`](./backlog.md) first.
 
 ## Development
 
-Run dev server (keeps current project behavior with patch version bump):
+Run the dev server (bumps the patch version in `package.json` first):
 
 ```bash
 pnpm dev
 ```
 
-If you need to skip the automatic version bump, run Vite directly:
+To skip the version bump, run Vite directly:
 
 ```bash
-vite dev
+pnpm exec vite dev
 ```
 
-Default local URL is shown in terminal (typically `http://localhost:3000`).
+The app runs on `http://localhost:5173` (Vite's default; `pnpm preview` uses `4173`).
 
-### Image generation
+### Image generation locally
 
-Generation never runs inside a request. The `submitLog` server function saves the row as
-`Created` and enqueues a job; the queue consumer in `start/server.ts` does the
-work, retries **once** after 30s on a transient failure, and marks the row
-`Error` when the attempt budget is spent or the failure is deterministic (a
-moderation refusal is not worth a second bill). A dead-letter consumer and a
-5-minute cron sweeper make sure no row is left stuck in `Created`.
-
-Local development runs the queues under miniflare, so `pnpm dev` exercises the
-real path. Two manual triggers when you do not want to wait for the cron:
+Generation runs on a Cloudflare Queue (see [`AGENTS.md`](./AGENTS.md#data-flow)).
+`pnpm dev` runs the queues and the cron under Miniflare, so it exercises the real
+path. Manual triggers when you do not want to wait for the 5-minute cron:
 
 ```bash
 # fire the cron handler (the sweeper)
-curl -sS "http://localhost:3000/cdn-cgi/handler/scheduled"
+curl -sS "http://localhost:5173/cdn-cgi/local/scheduled"
 
 # enqueue every pending row right now
-curl -sS -X POST http://localhost:3000/api/script \
+curl -sS -X POST http://localhost:5173/api/script \
   -H 'content-type: application/json' -d '{"secret":"<SECRET>"}'
 
 # reset one row and regenerate it
-curl -sS -X POST http://localhost:3000/api/trigger/42 \
+curl -sS -X POST http://localhost:5173/api/trigger/42 \
   -H 'content-type: application/json' -d '{"secret":"<SECRET>"}'
 ```
 
-`/api/script` and `/api/trigger/[id]` both require the shared `SECRET` in the
-body: after this change each request is a cheap enqueue, so an open endpoint
-would be an amplifier for the OpenAI bill.
+`/api/script` and `/api/trigger/$id` both require the shared `SECRET` in the
+body (each request is a cheap enqueue, so an open endpoint would be an amplifier
+for the OpenAI bill) and are rate-limited by `SECRET_LIMITER`: after 10 calls per
+minute from one IP they answer `429`.
 
 ## Scripts
 
-- `pnpm lint` - run Biome checks
-- `pnpm format` - format code
+- `pnpm dev` - bump the patch version, then start the Vite dev server
+- `pnpm build` - production build (runs `pnpm build:start`)
+- `pnpm build:start` - `vite build` (client + worker bundle into `dist/`)
+- `pnpm preview` - serve the last build under Miniflare (`vite preview`; run `pnpm build` first)
+- `pnpm start` - same as `pnpm preview`
+- `pnpm run deploy` - build, then `wrangler deploy` the generated `dist/server/wrangler.json`
+- `pnpm cf-typegen` - regenerate `worker-configuration.d.ts` from `wrangler.jsonc` + `.env.example`
+- `pnpm lint` - Biome lint + format check
 - `pnpm lint:fix` - apply Biome fixes
-- `pnpm build` - production build (TanStack Start / Vite)
-- `pnpm preview` - preview built app locally
-- `pnpm cf-typegen` - generate Worker env types from Wrangler config
-- `pnpm deploy` - build and deploy to Cloudflare Workers (no manual pre-build required)
+- `pnpm format` - format with Biome
+- `pnpm typecheck` - `tsc --noEmit` over the production code (`tsconfig.build.json`)
 - `pnpm test` - run the Vitest suite
-- `pnpm test:coverage` - run the suite with coverage
-- `pnpm typecheck` - `tsc --noEmit` over the build project
+- `pnpm test:watch` - Vitest in watch mode
+- `pnpm test:coverage` - run the suite with coverage thresholds (what CI runs)
+- `pnpm generate` - bump the patch version, then `drizzle-kit push`
+- `pnpm increase` - bump the patch version (`npm version patch`, no git tag)
 
 ## Cloudflare Workers
 
 - Project config: [`wrangler.jsonc`](./wrangler.jsonc)
-- Deploy script uses generated build config: `dist/server/wrangler.json`
 - Worker name: `purranormal-activity`
-- Worker entry: `start/server.ts`, referenced by `main`. It exports a plain
-  object with `fetch`, `queue` and `scheduled` — do **not** wrap it in
-  `createServerEntry`, which returns `{ fetch }` only and would silently drop
-  the queue and cron handlers from the deployed worker.
-- After changing `wrangler.jsonc`, run `pnpm cf-typegen` and commit the
-  regenerated `worker-configuration.d.ts`.
+- Worker entry: `start/server.ts`, referenced by `main` (it must export `fetch`, `queue` and `scheduled`; see [`AGENTS.md`](./AGENTS.md#environment-variables))
+- After changing `wrangler.jsonc` or `.env.example`, run `pnpm cf-typegen` and commit the regenerated `worker-configuration.d.ts`.
+- `ratelimits` `namespace_id` values must be unique within the Cloudflare account.
+
+### Production config
+
+- Server-only variables are Worker secrets: `pnpm exec wrangler secret put TURSO_DATABASE_URL` (repeat for `TURSO_AUTH_TOKEN`, `OPENAI_API_KEY`, `SECRET`, and optionally `TELEGRAM_BOT_API_KEY`, `TELEGRAM_BOT_CHAT_IDS`).
+- `VITE_*` variables are baked into the bundle at build time from the `.env` of the machine that runs `pnpm run deploy`.
+
+### Deploy
+
+```bash
+pnpm run deploy   # bare `pnpm deploy` is pnpm's own workspace command
+```
 
 Verify a build really carries the extra handlers before deploying:
 
 ```bash
+pnpm build
 tail -c 400 dist/server/index.mjs   # the default export must list fetch, queue, scheduled
 node -e "const c=require('./dist/server/wrangler.json');console.log(c.triggers,c.queues)"
-```
-
-Manual deploy alternative:
-
-```bash
-pnpm run build:start
-wrangler deploy --config dist/server/wrangler.json
-```
-
-Dry-run deploy:
-
-```bash
-wrangler deploy --dry-run --config dist/server/wrangler.json
+pnpm exec wrangler deploy --dry-run --config dist/server/wrangler.json
 ```
 
 ## Core Routes
 
-- `/`
-- `/explore`
-- `/new`
-- `/:id`
-- `/:id/edit`
-- `/api/script`, `/api/trigger/:id` operator routes (everything the UI does goes through server functions)
+- `/` - home
+- `/explore` - searchable archive
+- `/new` - record a new event
+- `/$id` - event detail (`/$id/` is its index page)
+- `/$id/edit` - edit, delete or re-cover an event
+- `/api/script`, `/api/trigger/$id` - operator routes (everything the UI does goes through server functions)
 
 ## Manual QA
 
 See: [`wiki/manual-test.md`](./wiki/manual-test.md)
+
+## Contributing
+
+CI runs lint, typecheck and tests with coverage on every PR. Docs are living
+documents: update them in the same PR as the code — the map of what to update
+lives in [`AGENTS.md`](./AGENTS.md#keeping-docs-alive), and
+`tests/docs/livingDocs.test.ts` fails when docs reference paths, scripts,
+env vars or routes that no longer exist.
 
 ## License
 
