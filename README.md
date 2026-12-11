@@ -29,7 +29,7 @@ Track magical mishaps and spooky shenanigans of an enchanted kitten. Built with 
 ## Requirements
 
 - Node.js — the version in [`.nvmrc`](./.nvmrc) (`engines` in `package.json` is enforced)
-- pnpm — the version in `packageManager` (`corepack enable` picks it up)
+- pnpm — any recent install (`npm i -g pnpm`; Node 26 no longer ships corepack); it switches itself to the version pinned in `packageManager`
 - A Cloudflare account (the project runs on the Workers Paid plan), a Turso database, an OpenAI key
 
 ## Setup
@@ -77,6 +77,10 @@ pnpm exec drizzle-kit push
 `pnpm generate` does the same thing but bumps the package version first, so
 prefer the direct command during setup. Against the production database, read
 "Schema drift" in [`backlog.md`](./backlog.md) first.
+
+A fresh database has no categories, and there is no seed script or admin UI:
+insert rows into `category` (`name`, `icon`) by hand. Until then `/new` cannot
+attach a category and every edit is rejected.
 
 ## Development
 
@@ -184,12 +188,12 @@ See: [`wiki/manual-test.md`](./wiki/manual-test.md)
 
 ## Contributing
 
-CI runs lint, typecheck and tests with coverage on every PR. Docs are living
+CI runs lint, typecheck and tests with coverage on PRs to `main`. Docs are living
 documents: update them in the same PR as the code — the map of what to update
 lives in [`AGENTS.md`](./AGENTS.md#keeping-docs-alive), and
-`tests/docs/livingDocs.test.ts` fails when docs name paths, file names,
-links, scripts, env vars or glossary symbols that do not exist, or leave out
-a route, a script or an env var.
+`tests/docs/livingDocs.test.ts` fails when docs name (in inline code) paths,
+file names, scripts, env vars or identifiers that do not exist, link to a
+missing file or heading, or leave out a route, a script or an env var.
 
 ## License
 

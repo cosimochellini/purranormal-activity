@@ -294,12 +294,12 @@
 
 #### TC-EDIT-005: Cover Upload
 
-| Field               | Value                                                                                                                                                                                                                         |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Priority**        | Medium                                                                                                                                                                                                                        |
-| **Prerequisites**   | Existing event                                                                                                                                                                                                                |
-| **Steps**           | 1. Open `/{id}/edit`<br>2. Tap "Update image" with the secret empty<br>3. Desktop only (the mobile picker offers images only): enter the secret, pick a non-image file<br>4. Pick an image over 5 MB<br>5. Pick a valid image |
-| **Expected Result** | - Step 2: "Enter the secret first"<br>- Step 3: "File must be an image"<br>- Step 4: "File is too large (max 5 MB)"<br>- Step 5: new cover visible                                                                            |
+| Field               | Value                                                                                                                                                                                                                                                                                        |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Priority**        | Medium                                                                                                                                                                                                                                                                                       |
+| **Prerequisites**   | Existing event                                                                                                                                                                                                                                                                               |
+| **Steps**           | 1. Open `/{id}/edit`<br>2. Tap the refresh icon at the bottom-right of the cover (aria-label "Update image") with the secret empty<br>3. Desktop only (the mobile picker offers images only): enter the secret, pick a non-image file<br>4. Pick an image over 5 MB<br>5. Pick a valid image |
+| **Expected Result** | - Step 2: "Enter the secret first"<br>- Step 3: "File must be an image"<br>- Step 4: "File is too large (max 5 MB)"<br>- Step 5: new cover visible                                                                                                                                           |
 
 #### TC-EDIT-006: Rate Limit on Secret
 

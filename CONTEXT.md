@@ -4,7 +4,8 @@ Domain glossary. Reach for these terms when grepping, naming, or reading PR
 diffs — they map 1:1 to module boundaries and to the public surfaces those
 modules expose. If a new concept doesn't fit one of these terms, add a new
 entry here (in the same PR) rather than diluting an existing one. Every
-backticked identifier below must exist in the code: `tests/docs/livingDocs.test.ts`
+identifier below written as inline code (outside call arguments) must exist in
+the code: `tests/docs/livingDocs.test.ts`
 fails otherwise.
 
 ## imagePipeline
