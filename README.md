@@ -30,7 +30,7 @@ Track magical mishaps and spooky shenanigans of an enchanted kitten. Built with 
 
 - Node.js — the version in [`.nvmrc`](./.nvmrc) (`engines` in `package.json` is enforced)
 - pnpm — the version in `packageManager` (`corepack enable` picks it up)
-- A Cloudflare account on the Workers Paid plan (Queues), a Turso database, an OpenAI key
+- A Cloudflare account (the project runs on the Workers Paid plan; Queues and rate limits have tighter limits on Free), a Turso database, an OpenAI key
 
 ## Setup
 
@@ -97,8 +97,8 @@ The app runs on `http://localhost:5173` (Vite's default; `pnpm preview` uses `41
 ### Image generation locally
 
 Generation runs on a Cloudflare Queue (see [`AGENTS.md`](./AGENTS.md#data-flow)).
-`pnpm dev` runs the queues and the cron under Miniflare, so it exercises the real
-path. Manual triggers when you do not want to wait for the 5-minute cron:
+`pnpm dev` runs the queues under Miniflare, so a new log goes through the real
+queue path. The cron does not fire on its own locally; trigger it by hand:
 
 ```bash
 # fire the cron handler (the sweeper)
@@ -183,8 +183,9 @@ See: [`wiki/manual-test.md`](./wiki/manual-test.md)
 CI runs lint, typecheck and tests with coverage on every PR. Docs are living
 documents: update them in the same PR as the code — the map of what to update
 lives in [`AGENTS.md`](./AGENTS.md#keeping-docs-alive), and
-`tests/docs/livingDocs.test.ts` fails when docs reference paths, scripts,
-env vars or routes that no longer exist.
+`tests/docs/livingDocs.test.ts` fails when docs name paths, file names,
+links, scripts, env vars or glossary symbols that do not exist, or leave out
+a route, a script or an env var.
 
 ## License
 

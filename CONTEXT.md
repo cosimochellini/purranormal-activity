@@ -139,8 +139,8 @@ failures still answer `200` with a failure body (see `backlog.md`).
 
 `services/friendly.ts`: turns thrown errors and `AIResult` failures into
 user-facing copy. `createFriendly` returns `guard` (wraps a call, maps a throw)
-and `fromAi` (maps an `AIResult` failure); `friendlyCopy` holds the message
-table.
+and `fromAi` (maps an `AIResult` failure); `friendlyCopy` classifies an error
+into the `FriendlyMessages` each caller passes in.
 
 ## notifier
 

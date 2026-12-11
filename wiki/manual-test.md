@@ -6,7 +6,7 @@
 
 ---
 
-## 📋 Table of Contents
+## Table of Contents
 
 1. [Test Environment](#test-environment)
 2. [Functional Tests](#functional-tests)
@@ -23,7 +23,7 @@
 
 ---
 
-## 🌐 Test Environment
+## Test Environment
 
 | Parameter    | Value                                                   |
 | ------------ | ------------------------------------------------------- |
@@ -34,7 +34,7 @@
 
 ---
 
-## 🔧 Functional Tests
+## Functional Tests
 
 ### Homepage
 
@@ -199,12 +199,6 @@
 | **Steps**           | 1. Tap "Back"                                                           |
 | **Expected Result** | - Return to initial screen<br>- Original description preserved in field |
 
-------------------- | ------------------------------------------------------------------------------------------------------ |
-| **Priority** | Low |
-| **Prerequisites** | AI suggests non-existent categories |
-| **Steps** | 1. Complete creation flow<br>2. If "Mystical Categories Discovered" appears, tap "View New Categories" |
-| **Expected Result** | - Modal with list of missing categories<br>- Ability to close modal |
-
 ---
 
 ### Event Detail Page
@@ -327,7 +321,7 @@
 
 ---
 
-## 🎨 UI/UX Tests
+## UI/UX Tests
 
 ### TC-UX-001: Mobile Responsive Layout
 
@@ -352,10 +346,10 @@
 
 ### TC-UX-004: Visual Theme
 
-| Field        | Value                                                                                                                     |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| **Priority** | Medium                                                                                                                    |
-| **Verify**   | - Consistent colors (deep purple, midnight blue)<br>- "Magical" font loaded correctly<br>- Icons visible and recognizable |
+| Field        | Value                                                                                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Priority** | Medium                                                                                                                                                       |
+| **Verify**   | - Consistent night-sky colors (deep purples, black, glowing white/pink accents)<br>- Titles use the serif "magical" font<br>- Icons visible and recognizable |
 
 ### TC-UX-005: Basic Accessibility
 
@@ -366,7 +360,7 @@
 
 ---
 
-## ⚠️ Edge Cases
+## Edge Cases
 
 ### Input Validation
 
@@ -506,7 +500,7 @@
 
 ---
 
-## 🔥 Secret & Advanced Features
+## Secret & Advanced Features
 
 #### TC-ADV-001: Secret Edit Mode Access (Easter Egg)
 
@@ -549,9 +543,7 @@
 
 ---
 
----
-
-## 🛠️ Operator Routes
+## Operator Routes
 
 Run with curl against the base URL; `<SECRET>` is the shared secret.
 
@@ -575,9 +567,9 @@ Run with curl against the base URL; `<SECRET>` is the shared secret.
 
 #### TC-OPS-003: Wrong Method and Rate Limit
 
-| Field               | Value                                                                                  |
-| ------------------- | -------------------------------------------------------------------------------------- |
-| **Priority**        | Low                                                                                    |
-| **Prerequisites**   | None                                                                                   |
-| **Steps**           | 1. `GET /api/script`<br>2. `POST /api/script` with a wrong secret 11 times in a minute |
-| **Expected Result** | - Step 1: `405` with an `Allow` header<br>- Step 2: `429` from the 11th call           |
+| Field               | Value                                                                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| **Priority**        | Low                                                                                                                                   |
+| **Prerequisites**   | None                                                                                                                                  |
+| **Steps**           | 1. `POST /api/script` with a wrong secret 11 times in a minute<br>2. `GET /api/script`                                                |
+| **Expected Result** | - Step 1: `429` from the 11th call (every call, any method, spends a token)<br>- Step 2, after a minute: `405` with an `Allow` header |

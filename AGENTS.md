@@ -113,7 +113,7 @@ Three tables in Turso (SQLite): `log` (events with title, description, status, i
 **Cloudflare bindings (`wrangler.jsonc`, not env vars):**
 
 - `IMAGES` — R2 bucket `purranormal-images`, used by `services/imageStore/r2.server.ts`. `remote: true` so local dev/preview write to the real bucket (needs `wrangler login`).
-- `IMAGE_QUEUE` — producer binding for queue `purranormal-image-jobs`, used by `services/imagePipeline/adapters/queue.server.ts`. Consumed by this same worker (`max_retries: 1`, `max_batch_size: 1`, `max_concurrency: 2`), with `purranormal-image-jobs-dlq` as its dead-letter queue — also consumed here, discriminated by `batch.queue`. Requires the Workers Paid plan.
+- `IMAGE_QUEUE` — producer binding for queue `purranormal-image-jobs`, used by `services/imagePipeline/adapters/queue.server.ts`. Consumed by this same worker (`max_retries: 1`, `max_batch_size: 1`, `max_concurrency: 2`), with `purranormal-image-jobs-dlq` as its dead-letter queue — also consumed here, discriminated by `batch.queue`. The project runs on the Workers Paid plan (Free has tighter Queues limits).
 - `SECRET_LIMITER` / `REFINE_LIMITER` — `ratelimits` bindings (10 and 5 calls/min per IP, per colo), used by `services/gate.server.ts`: every secret-gated call (server functions and `/api/*`) spends a token before the constant-time `checkSecret`; the public `refineLog` has its own budget. Absent binding = allow (vitest).
 - `triggers.crons: ["*/5 * * * *"]` — drives `imagePipeline.sweep()` via the `scheduled` handler.
 - `main` points at `./start/server.ts`. That file must export a **plain object literal** with `fetch`, `queue` and `scheduled`: `createServerEntry` from `@tanstack/react-start/server-entry` returns `{ fetch }` only, so wrapping it silently drops the queue and cron handlers from the deployed worker.
@@ -130,7 +130,7 @@ After changing a binding or `.env.example`, run `pnpm cf-typegen` and commit the
 - Errors/pending: router-wide `defaultErrorComponent` (`RouteError`), `defaultPendingComponent` (`Loading`), `defaultNotFoundComponent` (`NotFoundPage`).
 - Links: `TransitionLink` / `SpookyLink` are typed router links (`to` + `params`); preloading comes from `defaultPreload: 'intent'`.
 - Cache strategy: `/` and `/$id` opt into the SSR edge cache with route `headers()` returning `CACHE_CONTROL.PAGE` (`s-maxage=60`); `start/server.ts` wraps the Start handler with `withEdgeCache`, keyed by URL + `__BUILD_ID__`, and never caches URLs with a query string; writes (server functions, `/api/trigger/$id`) call `purgePages`. `caches.default` is a no-op on `*.workers.dev`, so it only takes effect on a custom domain (and in `vite preview`, which runs Miniflare's cache; `vite dev` skips it). Pages build the header with `pageCacheControl` (`utils/cacheControl.ts`): `no-store` while a `/$id` image is `Created`, while `/` has an empty list, or whenever the root categories degraded to `[]`. `/explore` is not edge-cached.
-- Style that the code follows: named exports for components, interfaces for object shapes, `classnames` for conditional classes, Tailwind mobile-first. Directories are camelCase (`newLog/`, `imagePipeline/`). TypeScript `enum`s are used for closed sets (`LogStatus`, `ImageStyle`, `SortBy`, `TimeRange`) and Biome requires explicit initializers. Both arrow functions and function declarations appear; match the file you are in.
+- Style that the code follows: named exports for components, interfaces for object shapes, `classnames` for conditional classes, Tailwind mobile-first. Feature directories are camelCase (`newLog/`, `imagePipeline/`); a component folder may be PascalCase (`components/common/Category`). TypeScript `enum`s are used for closed sets (`LogStatus`, `ImageStyle`, `SortBy`, `TimeRange`) and Biome requires explicit initializers. Both arrow functions and function declarations appear; match the file you are in.
 
 ### Gotchas
 
@@ -148,25 +148,26 @@ After changing a binding or `.env.example`, run `pnpm cf-typegen` and commit the
 
 ## Design Theme
 
-Mystical, whimsical, playful fairy-tale tone: a magical kitten causes the mischief and a frightened chick witnesses it, and both recur across the UI. Night-sky palette of deep purples and blacks with glowing white/pink accents; Tailwind tokens in `start/globals.css` (`deep-purple-800/900`, `ghost-white`, `magical-glow`, `magical-gradient`, `shadow-glow`, `font-magical` = serif) plus stock Tailwind purples. Copy stays tongue-in-cheek ("What magical mischief occurred…"); motion is sparkles, floating ghosts and soft glows.
+Mystical, whimsical, playful fairy-tale tone: a magical kitten causes the mischief and a frightened chick witnesses it, and both recur across the UI. Night-sky palette of deep purples and blacks with glowing white/pink accents; Tailwind tokens in `start/globals.css` (`deep-purple-800/900`, `ghost-white`, `magical-glow`, `magical-gradient`, `shadow-glow`, `font-magical` = serif) plus stock Tailwind purples. Copy stays tongue-in-cheek ("No Mystical Mischief Found", "Please describe what mystical event occurred"); motion is sparkles, floating ghosts and soft glows.
 
 ## Keeping docs alive
 
 Docs change **in the same PR** as the code they describe. Write what is true now and delete
 stale lines instead of annotating them; git keeps the history.
 
-| When a change touches…                           | Update                                                             |
-| ------------------------------------------------ | ------------------------------------------------------------------ |
-| a route under `start/routes/`                    | AGENTS.md Routes, README Core Routes, `wiki/manual-test.md`        |
-| `services/imagePipeline/`, queues or cron        | AGENTS.md Data Flow / bindings, CONTEXT.md                         |
-| a new module or public surface under `services/` | a CONTEXT.md entry, AGENTS.md Directory Layout                     |
-| an env var or binding                            | `.env.example`, AGENTS.md Environment Variables, `pnpm cf-typegen` |
-| a `package.json` script                          | README Scripts                                                     |
-| setup, dev or deploy steps                       | README                                                             |
-| UI copy or a user flow                           | `wiki/manual-test.md`                                              |
-| a convention, gotcha or quality gate             | AGENTS.md                                                          |
-| work finished or deliberately deferred           | `backlog.md` (remove done items, add new deferrals)                |
+| When a change touches…                           | Update                                                                |
+| ------------------------------------------------ | --------------------------------------------------------------------- |
+| a route under `start/routes/`                    | AGENTS.md Routes, README Core Routes, `wiki/manual-test.md`           |
+| `services/imagePipeline/`, queues or cron        | AGENTS.md Data Flow / bindings, CONTEXT.md                            |
+| a new module or public surface under `services/` | a CONTEXT.md entry, AGENTS.md Directory Layout                        |
+| an env var or binding                            | `.env.example`, AGENTS.md Environment Variables, `pnpm cf-typegen`    |
+| a `package.json` script                          | README Scripts                                                        |
+| setup, dev or deploy steps                       | README                                                                |
+| UI copy or a user flow                           | `wiki/manual-test.md`                                                 |
+| a convention, gotcha or quality gate             | AGENTS.md                                                             |
+| work finished or deliberately deferred           | `backlog.md` (remove done items, add new deferrals)                   |
+| a new doc                                        | the doc list in `tests/docs/livingDocs.test.ts`, README Documentation |
 
-`tests/docs/livingDocs.test.ts` enforces the mechanical part in CI: repo paths, links,
-scripts, env vars, routes and glossary symbols named in the docs must exist. The PR template
-asks for the rest.
+`tests/docs/livingDocs.test.ts` enforces the mechanical part in CI: repo paths, file names,
+links and anchors, scripts, env vars and glossary symbols named in the docs must exist, and
+the docs must list every route, script and env var. The PR template asks for the rest.

@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { dirname, extname, join, normalize } from 'node:path'
+import { dirname, extname, join, normalize, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 // The docs are living documents (see AGENTS.md, "Keeping docs alive"). This
@@ -7,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 // confirm — a path, a link, a pnpm script, an env var, a route, a glossary
 // symbol — must exist. A rename that forgets its docs fails here.
 
-const root = process.cwd()
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const read = (path: string) => readFileSync(join(root, path), 'utf8')
 
 const DOC_PATHS = [
@@ -25,46 +26,84 @@ const withoutFences = (text: string) => text.replace(/```[\s\S]*?```/g, '')
 const codeSpans = (text: string) =>
   [...withoutFences(text).matchAll(/`([^`\n]+)`/g)].map((m) => m[1].trim())
 
-const rootEntries = new Set(readdirSync(root))
-// Build output and local-only folders: named in docs, absent in a fresh clone.
-const UNCHECKED_ROOTS = new Set(['dist', 'node_modules', '.wrangler', 'coverage'])
+// Top-level folders a doc path can start with. Listed, not read from disk, so a
+// deleted or renamed folder fails instead of silently skipping its paths. Other
+// first segments (`adapters/…`, `newLog/`) are relative mentions, not checked.
+const REPO_ROOTS = new Set([
+  '.claude',
+  '.github',
+  'components',
+  'data',
+  'db',
+  'drizzle',
+  'env',
+  'hooks',
+  'images',
+  'public',
+  'services',
+  'start',
+  'tests',
+  'types',
+  'utils',
+  'wiki',
+])
+// A bare file name (`consumer.ts`) must be the name of some file in the repo.
+const FILE_NAME = /^[\w-][\w.$-]*\.(md|ts|tsx|mts|json|jsonc|css|yaml|yml)$/
+const SKIPPED_DIRS = new Set([
+  'node_modules',
+  'dist',
+  '.git',
+  '.wrangler',
+  'coverage',
+  '.tanstack',
+  'worktrees',
+])
+const walkNames = (dir: string): string[] =>
+  readdirSync(join(root, dir), { withFileTypes: true }).flatMap((entry) => {
+    if (!entry.isDirectory()) return [entry.name]
+    return SKIPPED_DIRS.has(entry.name) ? [] : walkNames(join(dir, entry.name))
+  })
+const repoFileNames = new Set(walkNames('.'))
 
-const resolveRepoPath = (token: string): string | null => {
+const missingRepoPath = (token: string): boolean => {
   const path = token.replace(/^@\//, '').replace(/(:\d+)+$/, '')
-  const first = path.split('/')[0]
-  if (!path.includes('/') || !rootEntries.has(first) || UNCHECKED_ROOTS.has(first)) return null
-  return path
+  if (!path.includes('/')) return FILE_NAME.test(path) && !repoFileNames.has(path)
+  if (!REPO_ROOTS.has(path.split('/')[0])) return false
+  return !['', '.ts', '.tsx', '/index.ts'].some((ext) => existsSync(join(root, path + ext)))
 }
-const repoPathExists = (path: string) =>
-  ['', '.ts', '.tsx', '/index.ts'].some((ext) => existsSync(join(root, path + ext)))
 
-// GitHub's heading anchor: lowercase, punctuation dropped, spaces to dashes.
-const anchorsOf = (markdown: string) =>
-  new Set(
-    [...withoutFences(markdown).matchAll(/^#{1,6}\s+(.+)$/gm)].map((m) =>
-      m[1]
+// GitHub's heading anchors: lowercase, punctuation dropped (`-` and `_` kept),
+// spaces to dashes, `-1`, `-2`… appended to repeated headings.
+const anchorsOf = (markdown: string) => {
+  const seen = new Map<string, number>()
+  return new Set(
+    [...withoutFences(markdown).matchAll(/^#{1,6}\s+(.+)$/gm)].map((m) => {
+      const slug = m[1]
         .toLowerCase()
-        .replace(/[^\p{L}\p{N}\- ]/gu, '')
-        .replace(/ /g, '-'),
-    ),
+        .replace(/[^\p{L}\p{N}\-_ ]/gu, '')
+        .replace(/ /g, '-')
+      const count = seen.get(slug) ?? 0
+      seen.set(slug, count + 1)
+      return count === 0 ? slug : `${slug}-${count}`
+    }),
   )
+}
 
 describe('living docs: paths and links', () => {
-  it.each(docs)('every repo path named in $path exists', ({ text }) => {
+  it.each(docs)('every repo path and file name in $path exists', ({ text }) => {
     const missing = codeSpans(text)
       .filter((token) => !/[\s*<>[\]{}]/.test(token))
-      .map(resolveRepoPath)
-      .filter((path): path is string => path !== null && !repoPathExists(path))
+      .filter(missingRepoPath)
     expect(missing).toEqual([])
   })
 
   it.each(docs)('every relative link in $path resolves', ({ path, text }) => {
     const broken = [...text.matchAll(/\]\(([^)\s]+)\)/g)]
       .map((m) => m[1])
-      .filter((href) => !/^(https?:|mailto:|#)/.test(href))
+      .filter((href) => !/^(https?:|mailto:)/.test(href))
       .filter((href) => {
         const [file, anchor] = href.split('#')
-        const target = normalize(join(dirname(path), file))
+        const target = file ? normalize(join(dirname(path), file)) : path
         if (!existsSync(join(root, target))) return true
         return (
           anchor !== undefined && extname(target) === '.md' && !anchorsOf(read(target)).has(anchor)
@@ -88,8 +127,8 @@ describe('living docs: package.json scripts', () => {
     expect(unknown).toEqual([])
   })
 
-  it('README documents every script', () => {
-    const readme = docText('README.md')
+  it('README "Scripts" documents every script', () => {
+    const readme = docText('README.md').match(/^## Scripts$([\s\S]*?)^## /m)?.[1] ?? ''
     const undocumented = scripts
       .filter((name) => name !== 'prepare')
       .filter((name) => !new RegExp(`pnpm (?:run )?${name}(?![\\w:-])`).test(readme))
@@ -102,7 +141,7 @@ describe('living docs: environment variables', () => {
   const codeKeys = [
     ...[...read('env/server.ts').matchAll(/(?:required|warnOptional)\('([A-Z0-9_]+)'/g)],
     ...[
-      ...(read('env/public.ts').match(/type PublicEnvKey =[^\n]+/)?.[0] ?? '').matchAll(
+      ...(read('env/public.ts').match(/type PublicEnvKey =[\s\S]*?\n\n/)?.[0] ?? '').matchAll(
         /'([A-Z0-9_]+)'/g,
       ),
     ],
@@ -122,7 +161,7 @@ describe('living docs: environment variables', () => {
       /interface __BaseEnv_Env \{([^}]*)\}/,
     )?.[1]
     const typedVars = [...(envBlock ?? '').matchAll(/^\s*([A-Z0-9_]+): string;/gm)].map((m) => m[1])
-    expect(typedVars.filter((key) => !exampleKeys.includes(key))).toEqual([])
+    expect([...typedVars].sort()).toEqual([...exampleKeys].sort())
   })
 })
 
@@ -179,13 +218,11 @@ describe('living docs: glossary symbols', () => {
     readdirSync(join(root, dir), { withFileTypes: true }).flatMap((entry) => {
       const path = `${dir}/${entry.name}`
       if (entry.isDirectory()) return path === 'tests/docs' ? [] : walk(path)
-      return SOURCE_EXT.test(entry.name) ? [path] : []
+      return SOURCE_EXT.test(entry.name) && !entry.name.includes('.test.') ? [path] : []
     })
   const corpus = [...SOURCE_DIRS.flatMap(walk), ...ROOT_FILES].map(read).join('\n')
 
   const IDENTIFIER = /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*(?:\(.*\))?$/
-  // `config.test.ts`, `backlog.md`: file names, covered by the path check.
-  const FILE_NAME = /\.(md|ts|tsx|mts|json|jsonc|css|yaml|yml)$/
   const known = new Map<string, boolean>()
   const inCorpus = (word: string) => {
     if (!known.has(word)) {
@@ -199,6 +236,7 @@ describe('living docs: glossary symbols', () => {
     'every identifier named in %s exists in the code',
     (path) => {
       const missing = codeSpans(docText(path))
+        // File names (`backlog.md`, `config.test.ts`) are covered by the path check.
         .filter((token) => IDENTIFIER.test(token) && !FILE_NAME.test(token))
         .flatMap((token) => token.replace(/\(.*\)$/, '').split('.'))
         .filter((part) => part.length >= 3 && !inCorpus(part))
