@@ -30,7 +30,7 @@ Track magical mishaps and spooky shenanigans of an enchanted kitten. Built with 
 
 - Node.js — the version in [`.nvmrc`](./.nvmrc) (`engines` in `package.json` is enforced)
 - pnpm — the version in `packageManager` (`corepack enable` picks it up)
-- A Cloudflare account (the project runs on the Workers Paid plan; Queues and rate limits have tighter limits on Free), a Turso database, an OpenAI key
+- A Cloudflare account (the project runs on the Workers Paid plan), a Turso database, an OpenAI key
 
 ## Setup
 
@@ -153,8 +153,12 @@ minute from one IP they answer `429`.
 ### Deploy
 
 ```bash
-pnpm run deploy   # bare `pnpm deploy` is pnpm's own workspace command
+pnpm run deploy   # keep the `run`: without it this is pnpm's built-in workspace deploy
 ```
+
+The repo is also connected to Cloudflare Workers Builds, which builds every push
+(PR checks link to the build); builds there read `VITE_*` from the build variables
+in the Cloudflare dashboard, not from a local `.env`.
 
 Verify a build really carries the extra handlers before deploying:
 

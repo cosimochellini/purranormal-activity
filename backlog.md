@@ -11,7 +11,7 @@ item, delete it in the same PR; when you defer something, add it here.
 4. **Env validation.** `env/server.ts` throws lazily on first read. A Workers env only exists per request, so a check has to run on the first request (or at deploy time), not at module load.
 5. **Real auth for edit/admin actions.** Every write is gated by one shared `SECRET` (rate-limited, constant-time compared); operator routes use the same password as the content forms.
 6. **Push instead of polling for image status.** `ImageStatusPoller` re-runs the loader on a 3s/6s/12s backoff and gives up after ~3.5 min; a Durable Object + WebSocket or SSE would remove the polling.
-7. **Observability.** Workers observability is on and logs are structured (`utils/logger.ts`); trace IDs, request metrics and error reporting are missing.
+7. **Observability.** Workers observability is on; logs are plain `console` output through `utils/logger.ts`. Structured logs, trace IDs, request metrics and error reporting are missing.
 8. **Incident runbooks** for OpenAI failures, Turso outages, R2 upload errors and Telegram failures.
 9. **Idempotency for writes other than image generation.** Image generation has the atomic claim + fence; a client retry of `submitLog` can insert the same event twice.
 10. **Schema drift.** The live Turso `log` table still has a `placeholder` column that `db/schema.ts` lacks, so `drizzle-kit push` stops on an interactive "was it renamed?" prompt for any new `log` column; answering wrong renames a production column. Until it is resolved, add `log` columns with an explicit `ALTER TABLE`. More broadly: no staging check or rollback plan for migrations.
@@ -23,8 +23,9 @@ item, delete it in the same PR; when you defer something, add it here.
 16. **Performance budgets** and regression monitoring for the Worker.
 17. **Legacy Cloudflare Pages project.** The old Pages project is still connected to the repo and its build fails on every commit; delete it or disconnect it.
 18. **Multi-environment strategy** (dev/staging/prod) when the project needs it.
-19. **Queue alerting.** Nothing notices a growing backlog or dead-letter depth on `purranormal-image-jobs`.
-20. **Upload vs. generation race.** A manual `uploadCover` racing an in-flight generation for the same row can lose its cover: the fence refuses the stale generation's status write, but its R2 `put` to the same key has already happened. Narrow window, no data loss beyond the cover.
+19. **Explore pagination.** `/explore` shows only the first 10 results: `listLogs` returns `hasMore`/`nextPage` but `ExploreResults` ignores them (home uses `InfiniteEvents`).
+20. **Queue alerting.** Nothing notices a growing backlog or dead-letter depth on `purranormal-image-jobs`.
+21. **Upload vs. generation race.** A manual `uploadCover` racing an in-flight generation for the same row can lose its cover: the fence refuses the stale generation's status write, but its R2 `put` to the same key has already happened. Narrow window, no data loss beyond the cover.
 
 ## Product and UX
 

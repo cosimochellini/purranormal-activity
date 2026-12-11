@@ -40,12 +40,12 @@
 
 #### TC-HOME-001: Homepage Load
 
-| Field               | Value                                                                                                                                                     |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Priority**        | Critical                                                                                                                                                  |
-| **Prerequisites**   | None                                                                                                                                                      |
-| **Steps**           | 1. Navigate to `/`                                                                                                                                        |
-| **Expected Result** | - Hero section visible with title "Purranormal Activity"<br>- "Recent Supernatural Sightings" section present<br>- Event list loaded (skeleton → content) |
+| Field               | Value                                                                                                                                                |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Priority**        | Critical                                                                                                                                             |
+| **Prerequisites**   | None                                                                                                                                                 |
+| **Steps**           | 1. Navigate to `/`                                                                                                                                   |
+| **Expected Result** | - Hero section visible with title "Purranormal Activity"<br>- "Recent Supernatural Sightings" section present<br>- Event list rendered with the page |
 
 #### TC-HOME-002: Navigation to Event Detail
 
@@ -132,15 +132,6 @@
 | **Steps**           | 1. Navigate to `/explore`<br>2. Search "zzzzzzzzz123456789"                    |
 | **Expected Result** | - Message "No Mystical Mischief Found"<br>- Graceful UI, not a technical error |
 
-#### TC-EXPL-008: Infinite Scroll
-
-| Field               | Value                                                         |
-| ------------------- | ------------------------------------------------------------- |
-| **Priority**        | Medium                                                        |
-| **Prerequisites**   | More than 10 matching events                                  |
-| **Steps**           | 1. Navigate to `/explore`<br>2. Scroll to the end of the list |
-| **Expected Result** | - Next 10 events load automatically<br>- No duplicates        |
-
 ---
 
 ### New Log Creation
@@ -221,7 +212,7 @@
 | **Steps**           | 1. Navigate to `/999999`                            |
 | **Expected Result** | - Custom 404 page<br>- Design consistent with theme |
 
-#### TC-DET-003: Notification Button (if visible)
+#### TC-DET-003: Notification Button
 
 | Field               | Value                                                                                                                                                                               |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -312,12 +303,12 @@
 
 #### TC-EDIT-006: Rate Limit on Secret
 
-| Field               | Value                                                                         |
-| ------------------- | ----------------------------------------------------------------------------- |
-| **Priority**        | Low                                                                           |
-| **Prerequisites**   | None                                                                          |
-| **Steps**           | 1. Submit a wrong secret 11 times within a minute (any secret-gated form)     |
-| **Expected Result** | - From the 11th try: "Too many attempts. Please wait a minute and try again." |
+| Field               | Value                                                                                                                               |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **Priority**        | Low                                                                                                                                 |
+| **Prerequisites**   | None                                                                                                                                |
+| **Steps**           | 1. Submit a wrong secret 11 times within a minute (any secret-gated form)                                                           |
+| **Expected Result** | - Around the 11th try (the limit is approximate, per Cloudflare location): "Too many attempts. Please wait a minute and try again." |
 
 ---
 
@@ -524,22 +515,22 @@
 
 #### TC-ADV-003: Mobile Audio Autoplay Handling
 
-| Field               | Value                                                                                         |
-| ------------------- | --------------------------------------------------------------------------------------------- |
-| **Priority**        | Medium                                                                                        |
-| **Prerequisites**   | Real mobile device (iOS/Android)                                                              |
-| **Steps**           | 1. Visit "Completed" page directly or after refresh (no prior interaction)<br>2. Verify audio |
-| **Expected Result** | - Must not crash if browser blocks autoplay<br>- No ugly native error popup                   |
+| Field               | Value                                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------------- |
+| **Priority**        | Medium                                                                                                        |
+| **Prerequisites**   | Real mobile device (iOS/Android)                                                                              |
+| **Steps**           | 1. Complete a new log on a phone with the sound muted or autoplay blocked<br>2. Watch the "Log saved!" screen |
+| **Expected Result** | - Must not crash if browser blocks autoplay<br>- No ugly native error popup                                   |
 
 #### TC-ADV-004: Social Preview (Telegram/WhatsApp)
 
-| Field               | Value                                                                                |
-| ------------------- | ------------------------------------------------------------------------------------ |
-| **Priority**        | High                                                                                 |
-| **Prerequisites**   | External tool (FB Debugger) or Real App                                              |
-| **Steps**           | 1. Copy link of event with generated image<br>2. Paste in Telegram chat              |
-| **Expected Result** | - Preview title "Day N - <title>"<br>- Event image visible<br>- Engaging description |
-| **Notes**           | Verifies OpenGraph meta tags in route files work as specified                        |
+| Field               | Value                                                                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------- |
+| **Priority**        | High                                                                                              |
+| **Prerequisites**   | External tool (FB Debugger) or Real App                                                           |
+| **Steps**           | 1. Copy link of event with generated image<br>2. Paste in Telegram chat                           |
+| **Expected Result** | - Preview title "Day N - <title>" (N = id × 2)<br>- Event image visible<br>- Engaging description |
+| **Notes**           | Verifies OpenGraph meta tags in route files work as specified                                     |
 
 ---
 
@@ -567,9 +558,9 @@ Run with curl against the base URL; `<SECRET>` is the shared secret.
 
 #### TC-OPS-003: Wrong Method and Rate Limit
 
-| Field               | Value                                                                                                                                 |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| **Priority**        | Low                                                                                                                                   |
-| **Prerequisites**   | None                                                                                                                                  |
-| **Steps**           | 1. `POST /api/script` with a wrong secret 11 times in a minute<br>2. `GET /api/script`                                                |
-| **Expected Result** | - Step 1: `429` from the 11th call (every call, any method, spends a token)<br>- Step 2, after a minute: `405` with an `Allow` header |
+| Field               | Value                                                                                                                                                           |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Priority**        | Low                                                                                                                                                             |
+| **Prerequisites**   | None                                                                                                                                                            |
+| **Steps**           | 1. `POST /api/script` with a wrong secret 11 times in a minute<br>2. `GET /api/script`                                                                          |
+| **Expected Result** | - Step 1: `429` from around the 11th call (approximate limit; every call, any method, spends a token)<br>- Step 2, after a minute: `405` with an `Allow` header |

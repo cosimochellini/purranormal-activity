@@ -61,7 +61,8 @@ Every terminal write of a generation (`markImageGenerated`, `markError`)
 carries `forAttempt`, the value its claim returned. An edit or an operator
 retry resets `attempts`, so a slow generation from the previous cycle finds its
 `forAttempt` no longer current: the write is refused and the report comes back
-`skipped` with reason `superseded`. The fence protects the row, not the R2
+`skipped` — reason `superseded` for a stale success, `not-pending` for a stale
+failure. The fence protects the row, not the R2
 object: the stale generation's `put` has already happened (see `backlog.md`).
 
 ## sweeper
@@ -132,7 +133,8 @@ brute force burns its budget first. Server functions go through
 
 `services/route/defineHandlers.ts`: `defineHandlers` + `method` wrap the two
 operator API routes with body/query/param validation, a uniform JSON envelope
-and a `405` with an `Allow` header for unsupported methods. Validation
+and, for methods a route lists in `methodNotAllowed` (today `GET /api/script`),
+a `405` with an `Allow` header. Validation
 failures still answer `200` with a failure body (see `backlog.md`).
 
 ## friendly

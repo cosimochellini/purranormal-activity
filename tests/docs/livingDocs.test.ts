@@ -127,6 +127,15 @@ describe('living docs: package.json scripts', () => {
     expect(unknown).toEqual([])
   })
 
+  // `pnpm deploy` runs pnpm's own workspace command, never the `deploy` script.
+  const SHADOWED = new Set(['deploy', 'publish', 'pack', 'link', 'update', 'remove', 'patch'])
+  it.each(docs)('scripts shadowed by pnpm commands use `pnpm run` in $path', ({ text }) => {
+    const shadowed = [...text.matchAll(/\bpnpm ([a-z][\w:-]*)/g)]
+      .map((m) => m[1])
+      .filter((name) => SHADOWED.has(name) && scripts.includes(name))
+    expect(shadowed).toEqual([])
+  })
+
   it('README "Scripts" documents every script', () => {
     const readme = docText('README.md').match(/^## Scripts$([\s\S]*?)^## /m)?.[1] ?? ''
     const undocumented = scripts
@@ -160,6 +169,7 @@ describe('living docs: environment variables', () => {
     const envBlock = read('worker-configuration.d.ts').match(
       /interface __BaseEnv_Env \{([^}]*)\}/,
     )?.[1]
+    expect(envBlock).toBeDefined()
     const typedVars = [...(envBlock ?? '').matchAll(/^\s*([A-Z0-9_]+): string;/gm)].map((m) => m[1])
     expect([...typedVars].sort()).toEqual([...exampleKeys].sort())
   })
