@@ -8,8 +8,12 @@ export const CHARACTER_LIMITS = {
   TITLE: 100,
   /** Maximum characters for log descriptions */
   DESCRIPTION: 1000,
-  /** Maximum characters for refinement descriptions */
-  REFINEMENT_DESCRIPTION: 10000,
+  /**
+   * Maximum characters for refinement descriptions. Same as `DESCRIPTION`:
+   * step 1 feeds step 2, and step 1 is public, so every extra char is paid
+   * OpenAI input from anyone.
+   */
+  REFINEMENT_DESCRIPTION: 1000,
   /** Maximum characters for questions in prompts */
   QUESTION: 90,
   /** Maximum characters for answers in prompts */
@@ -79,6 +83,7 @@ export const VALIDATION_MESSAGES = {
   CATEGORY_REQUIRED: 'At least one category must be selected',
   SECRET_INVALID: 'The secret password is incorrect. Please check and try again.',
   SECRET_REQUIRED: 'Secret password is required',
+  TOO_MANY_ATTEMPTS: 'Too many attempts. Please wait a minute and try again.',
 } as const
 
 // `Cache-Control` values for SSR pages (see `services/edgeCache.server.ts`).

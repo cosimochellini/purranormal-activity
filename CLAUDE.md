@@ -120,6 +120,7 @@ Three tables in Turso (SQLite): `log` (events with title, description, status, i
 
 - `IMAGES` — R2 bucket `purranormal-images`, used by `services/imageStore/r2.server.ts`. `remote: true` so local dev/preview write to the real bucket (needs `wrangler login`).
 - `IMAGE_QUEUE` — producer binding for queue `purranormal-image-jobs`, used by `services/imagePipeline/adapters/queue.server.ts`. Consumed by this same worker (`max_retries: 1`, `max_batch_size: 1`, `max_concurrency: 2`), with `purranormal-image-jobs-dlq` as its dead-letter queue — also consumed here, discriminated by `batch.queue`. Requires the Workers Paid plan.
+- `SECRET_LIMITER` / `REFINE_LIMITER` — `ratelimits` bindings (10 and 5 calls/min per IP, per colo), used by `services/gate.server.ts`: every secret-gated call (server functions and `/api/*`) spends a token before the constant-time `checkSecret`; the public `refineLog` has its own budget. Absent binding = allow (vitest).
 - `triggers.crons: ["*/5 * * * *"]` — drives `imagePipeline.sweep()` via the `scheduled` handler.
 - `main` points at `./start/server.ts`. That file must export a **plain object literal** with `fetch`, `queue` and `scheduled`: `createServerEntry` from `@tanstack/react-start/server-entry` returns `{ fetch }` only, so wrapping it silently drops the queue and cron handlers from the deployed worker.
 

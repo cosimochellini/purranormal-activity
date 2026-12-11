@@ -15,6 +15,7 @@ vi.mock('@/services/storyForge', () => ({
   },
 }))
 
+import { CHARACTER_LIMITS } from '@/constants'
 import { refineLog } from '@/services/logActions.server'
 import { storyForge } from '@/services/storyForge'
 
@@ -50,17 +51,20 @@ describe('refineLog', () => {
     expect(storyForge.questions).not.toHaveBeenCalled()
   })
 
-  it('rejects descriptions over the 10k character cap', async () => {
-    const result = (await refineLog({ description: 'x'.repeat(10001) })) as Failure
+  it('rejects descriptions over the character cap', async () => {
+    const result = (await refineLog({
+      description: 'x'.repeat(CHARACTER_LIMITS.REFINEMENT_DESCRIPTION + 1),
+    })) as Failure
     expect(result.success).toBe(false)
     expect(result.errors.description?.length).toBeGreaterThan(0)
     expect(storyForge.questions).not.toHaveBeenCalled()
   })
 
-  it('accepts a description exactly at the 10k character cap', async () => {
+  it('accepts a description exactly at the character cap', async () => {
     vi.mocked(storyForge.questions).mockResolvedValueOnce({ ok: true, value: [] })
 
-    expect(await refineLog({ description: 'x'.repeat(10000) })).toMatchObject({ success: true })
+    const description = 'x'.repeat(CHARACTER_LIMITS.REFINEMENT_DESCRIPTION)
+    expect(await refineLog({ description })).toMatchObject({ success: true })
     expect(storyForge.questions).toHaveBeenCalledOnce()
   })
 

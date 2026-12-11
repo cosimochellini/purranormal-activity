@@ -1,8 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { z } from 'zod'
 import { VALIDATION_MESSAGES } from '@/constants'
-import { serverEnv } from '@/env/server'
 import { createFriendly, type FriendlyMessages } from '@/services/friendly'
+import { checkSecret, rateLimitHandlers } from '@/services/gate.server'
 import { imagePipeline } from '@/services/imagePipeline'
 import { defineHandlers, method } from '@/services/route/defineHandlers'
 import { ok } from '@/utils/http'
@@ -16,12 +16,9 @@ import { logger } from '@/utils/logger'
 const scriptSchema = z.object({
   // Gated because an enqueue is cheap for the caller and expensive for us:
   // every queued message becomes a paid image generation.
-  secret: z
-    .string()
-    .min(1, VALIDATION_MESSAGES.SECRET_REQUIRED)
-    .refine((val) => val.toLowerCase() === serverEnv.secret, {
-      message: VALIDATION_MESSAGES.SECRET_INVALID,
-    }),
+  secret: z.string().min(1, VALIDATION_MESSAGES.SECRET_REQUIRED).refine(checkSecret, {
+    message: VALIDATION_MESSAGES.SECRET_INVALID,
+  }),
 })
 
 const messages: FriendlyMessages = {
@@ -49,29 +46,33 @@ interface ScriptResponse {
 
 export const Route = createFileRoute('/api/script')({
   server: {
-    handlers: defineHandlers(
-      {
-        POST: method<{ secret: string }, undefined, undefined, ScriptResponse>({
-          body: scriptSchema,
-          reporter,
-          handler: async () => {
-            const { processed } = await imagePipeline.enqueuePending()
-            // Enqueueing mutates no row a page reads, so nothing to purge: the
-            // detail page's poller picks the change up once the consumer has
-            // generated the image.
-            return { data: { success: true as const, processed } }
-          },
-        }),
-      },
-      {
-        route: '/api/script',
-        // TanStack Start does NOT emit a default 405 when a handler is
-        // missing for the requested method — control falls through to the
-        // page route. The `methodNotAllowed` option lets the envelope own
-        // the 405 + `Allow:` header for this route without a hand-merged
-        // spread of envelope output plus extra entries.
-        methodNotAllowed: ['GET'],
-      },
+    // Every attempt spends a token first, so the secret cannot be brute-forced.
+    handlers: rateLimitHandlers(
+      'SECRET_LIMITER',
+      defineHandlers(
+        {
+          POST: method<{ secret: string }, undefined, undefined, ScriptResponse>({
+            body: scriptSchema,
+            reporter,
+            handler: async () => {
+              const { processed } = await imagePipeline.enqueuePending()
+              // Enqueueing mutates no row a page reads, so nothing to purge: the
+              // detail page's poller picks the change up once the consumer has
+              // generated the image.
+              return { data: { success: true as const, processed } }
+            },
+          }),
+        },
+        {
+          route: '/api/script',
+          // TanStack Start does NOT emit a default 405 when a handler is
+          // missing for the requested method — control falls through to the
+          // page route. The `methodNotAllowed` option lets the envelope own
+          // the 405 + `Allow:` header for this route without a hand-merged
+          // spread of envelope output plus extra entries.
+          methodNotAllowed: ['GET'],
+        },
+      ),
     ),
   },
 })

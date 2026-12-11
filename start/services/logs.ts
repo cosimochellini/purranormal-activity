@@ -4,8 +4,8 @@ import { z } from 'zod'
 import { VALIDATION_MESSAGES } from '@/constants'
 import { category } from '@/db/schema'
 import { db } from '@/drizzle'
-import { serverEnv } from '@/env/server'
 import { purgePages } from '@/services/edgeCache.server'
+import { allowRequest, checkSecret } from '@/services/gate.server'
 import { getLog, getLogs } from '@/services/log'
 import {
   deleteLog as deleteLogAction,
@@ -36,23 +36,32 @@ export const HOME_PAGE_SIZE = 6 * 3
 
 /**
  * Gate for every write. Runs before the function's own validator, so it reads
- * the raw payload (an object or an upload's `FormData`). Same rule as the
- * operator routes and the old submit/upload endpoints: the input is lowercased
- * and compared to `SECRET`, which is stored lowercase.
+ * the raw payload (an object or an upload's `FormData`). Every attempt spends
+ * a rate-limit token first, so the secret cannot be brute-forced; the compare
+ * is constant-time and case-insensitive (`checkSecret`).
  */
-const secretMiddleware = createMiddleware({ type: 'function' }).server(({ data, next }) => {
+const secretMiddleware = createMiddleware({ type: 'function' }).server(async ({ data, next }) => {
+  if (!(await allowRequest('SECRET_LIMITER', getRequest()))) {
+    throw new Error(VALIDATION_MESSAGES.TOO_MANY_ATTEMPTS)
+  }
   const secret = readSecret(data)
   if (!secret) throw new Error(VALIDATION_MESSAGES.SECRET_REQUIRED)
-  let expected: string
+  let valid: boolean
   try {
-    expected = serverEnv.secret
+    valid = checkSecret(secret)
   } catch (error) {
     // Missing `SECRET`: log the config error, don't ship its text to the browser.
     logger.error('secretMiddleware:', error)
     throw new Error('Unable to verify the secret right now')
   }
-  if (secret.toLowerCase() !== expected) {
-    throw new Error(VALIDATION_MESSAGES.SECRET_INVALID)
+  if (!valid) throw new Error(VALIDATION_MESSAGES.SECRET_INVALID)
+  return next()
+})
+
+/** `refineLog` is public but each call is a paid LLM request: cap it per IP. */
+const refineLimitMiddleware = createMiddleware({ type: 'function' }).server(async ({ next }) => {
+  if (!(await allowRequest('REFINE_LIMITER', getRequest()))) {
+    throw new Error(VALIDATION_MESSAGES.TOO_MANY_ATTEMPTS)
   }
   return next()
 })
@@ -67,7 +76,10 @@ export const getLogById = createServerFn({ method: 'GET' })
   .validator(z.object({ id: z.number().int().positive() }))
   .handler(async ({ data }) => {
     try {
-      return await getLog(data.id)
+      const entry = await getLog(data.id)
+      // `error` holds raw OpenAI/R2 failure text: keep it in the worker logs,
+      // show the public a fixed line.
+      return entry && { ...entry, error: entry.error && 'Image generation failed' }
     } catch (error) {
       logger.error(`Failed to load log ${data.id}:`, error)
       return null
@@ -119,8 +131,9 @@ export const getCategories = createServerFn({ method: 'GET' }).handler(async () 
 
 // --- writes -----------------------------------------------------------------
 
-/** Step 1 of `/new`. Public: it only asks the LLM for follow-up questions. */
+/** Step 1 of `/new`. Public (rate-limited): it only asks the LLM for follow-up questions. */
 export const refineLog = createServerFn({ method: 'POST' })
+  .middleware([refineLimitMiddleware])
   .validator((data: LogRefineBody) => data)
   .handler(({ data }) => refineLogAction(data))
 
