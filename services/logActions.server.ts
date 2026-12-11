@@ -180,9 +180,13 @@ const updateSchema = z.object({
     .min(ARRAY_LIMITS.MIN_REQUIRED, VALIDATION_MESSAGES.DESCRIPTION_REQUIRED)
     .max(CHARACTER_LIMITS.DESCRIPTION + 100, VALIDATION_MESSAGES.DESCRIPTION_TOO_LONG),
   categories: z
-    .array(z.number())
+    .array(z.number().int().positive())
     .min(ARRAY_LIMITS.MIN_REQUIRED, VALIDATION_MESSAGES.CATEGORIES_REQUIRED),
-  imageDescription: z.string().nullable(),
+  // Goes straight into the paid image prompt.
+  imageDescription: z
+    .string()
+    .max(CHARACTER_LIMITS.DESCRIPTION, VALIDATION_MESSAGES.DESCRIPTION_TOO_LONG)
+    .nullable(),
 })
 
 const writeMessages: FriendlyMessages = {

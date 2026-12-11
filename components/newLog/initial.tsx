@@ -74,8 +74,12 @@ export function InitialSection({ onNext, description: initialDescription }: Stat
       onNext?.({ description: validationResult.data.description, questions })
     } catch (error) {
       logger.error('Failed to refine log:', error)
+      const rateLimited =
+        error instanceof Error && error.message === VALIDATION_MESSAGES.TOO_MANY_ATTEMPTS
       setErrorMessage(
-        'Unable to connect to the server. Please check your connection and try again.',
+        rateLimited
+          ? VALIDATION_MESSAGES.TOO_MANY_ATTEMPTS
+          : 'Unable to connect to the server. Please check your connection and try again.',
       )
       setShowErrorModal(true)
     } finally {

@@ -7,6 +7,7 @@ import {
   notFound,
   ok,
   unauthorized,
+  withSecurityHeaders,
 } from './http'
 
 const parseBody = async (res: Response) => JSON.parse(await res.text())
@@ -93,5 +94,17 @@ describe('http response builders', () => {
       expect(res.status).toBe(500)
       expect(await parseBody(res)).toEqual({})
     })
+  })
+})
+
+describe('withSecurityHeaders', () => {
+  it('adds the headers to an immutable response, keeping status and body', async () => {
+    const original = Response.redirect('https://kitten.test/', 302) // immutable headers
+    const res = withSecurityHeaders(original)
+    expect(res.status).toBe(302)
+    expect(res.headers.get('Location')).toBe('https://kitten.test/')
+    expect(res.headers.get('X-Frame-Options')).toBe('DENY')
+    expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff')
+    expect(res.headers.get('Referrer-Policy')).toBe('strict-origin-when-cross-origin')
   })
 })

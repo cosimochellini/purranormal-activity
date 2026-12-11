@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { VALIDATION_MESSAGES } from '@/constants'
 
 // Vitest runs without the Start compiler, so `createServerFn` /
@@ -38,6 +38,16 @@ vi.mock('@tanstack/react-start/server', () => ({
   getRequest: () => new Request('https://kitten.test/_serverFn/x'),
 }))
 
+// The rate-limit bindings come from `cloudflare:workers` (stubbed as `{}`):
+// absent means "allow", so only the tests below that install a limiter see one.
+import { env } from 'cloudflare:workers'
+
+const installLimiter = (name: 'SECRET_LIMITER' | 'REFINE_LIMITER', success: boolean) => {
+  const limit = vi.fn(async () => ({ success }))
+  Object.assign(env, { [name]: { limit } })
+  return limit
+}
+
 vi.mock('@/services/edgeCache.server', () => ({ purgePages: vi.fn() }))
 
 vi.mock('@/services/logActions.server', () => ({
@@ -50,10 +60,13 @@ vi.mock('@/services/logActions.server', () => ({
   uploadCover: vi.fn(),
 }))
 
+vi.mock('@/services/log', () => ({ getLog: vi.fn(), getLogs: vi.fn() }))
+
 const { selectFrom } = vi.hoisted(() => ({ selectFrom: vi.fn() }))
 vi.mock('@/drizzle', () => ({ db: { select: () => ({ from: selectFrom }) } }))
 
 import { purgePages } from '@/services/edgeCache.server'
+import { getLog } from '@/services/log'
 import * as actions from '@/services/logActions.server'
 import * as fns from '@/start/services/logs'
 
@@ -96,8 +109,11 @@ describe('secret gate', () => {
     expect(asFake(fn).middleware).toHaveLength(1)
   })
 
-  it('refineLog stays public: it never writes', () => {
-    expect(asFake(fns.refineLog).middleware).toHaveLength(0)
+  it('refineLog needs no secret (it never writes), only a rate limit', async () => {
+    vi.mocked(actions.refineLog).mockResolvedValueOnce({ success: true, content: [] })
+    await expect(call(fns.refineLog, { description: 'boo' })).resolves.toMatchObject({
+      success: true,
+    })
   })
 
   it.each(Object.entries(writes))('%s rejects a missing secret before running', async (_n, fn) => {
@@ -126,6 +142,57 @@ describe('secret gate', () => {
     form.set('secret', SECRET)
     await call(fns.uploadCover, form)
     expect(actions.uploadCover).toHaveBeenCalledWith(form)
+  })
+})
+
+describe('rate limits', () => {
+  afterEach(() => {
+    Reflect.deleteProperty(env, 'SECRET_LIMITER')
+    Reflect.deleteProperty(env, 'REFINE_LIMITER')
+  })
+
+  it.each(Object.entries(writes))(
+    '%s refuses before checking the secret once spent',
+    async (_n, fn) => {
+      const limit = installLimiter('SECRET_LIMITER', false)
+      await expect(call(fn, { id: 7, secret: SECRET })).rejects.toThrow(
+        VALIDATION_MESSAGES.TOO_MANY_ATTEMPTS,
+      )
+      expect(limit).toHaveBeenCalledOnce()
+      for (const action of Object.values(actions)) expect(action).not.toHaveBeenCalled()
+    },
+  )
+
+  it('spends a token on every attempt, keyed by client IP', async () => {
+    const limit = installLimiter('SECRET_LIMITER', true)
+    await expect(call(fns.deleteLog, { id: 7, secret: 'nope' })).rejects.toThrow(
+      VALIDATION_MESSAGES.SECRET_INVALID,
+    )
+    expect(limit).toHaveBeenCalledWith({ key: 'unknown' })
+  })
+
+  it('refineLog refuses once its own budget is spent', async () => {
+    installLimiter('REFINE_LIMITER', false)
+    await expect(call(fns.refineLog, { description: 'boo' })).rejects.toThrow(
+      VALIDATION_MESSAGES.TOO_MANY_ATTEMPTS,
+    )
+    expect(actions.refineLog).not.toHaveBeenCalled()
+  })
+})
+
+describe('getLogById', () => {
+  it('hides the raw failure text from the public', async () => {
+    vi.mocked(getLog).mockResolvedValueOnce({ id: 7, error: 'OpenAI 500: boom' } as never)
+    await expect(call(fns.getLogById, { id: 7 })).resolves.toMatchObject({
+      id: 7,
+      error: 'Image generation failed',
+    })
+
+    vi.mocked(getLog).mockResolvedValueOnce({ id: 8, error: null } as never)
+    await expect(call(fns.getLogById, { id: 8 })).resolves.toMatchObject({ error: null })
+
+    vi.mocked(getLog).mockResolvedValueOnce(null)
+    await expect(call(fns.getLogById, { id: 9 })).resolves.toBeNull()
   })
 })
 
