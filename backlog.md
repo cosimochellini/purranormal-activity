@@ -21,11 +21,12 @@ item, delete it in the same PR; when you defer something, add it here.
 14. **Content-Security-Policy.** Baseline security headers are set (`utils/http.ts`); CSP is deliberately not, yet.
 15. **Dependency automation + vulnerability scan in CI.** CI runs lint, typecheck and tests only.
 16. **Performance budgets** and regression monitoring for the Worker.
-17. **Legacy Cloudflare Pages project.** The old Pages project is still connected to the repo and its build fails on every commit; delete it or disconnect it.
-18. **Multi-environment strategy** (dev/staging/prod) when the project needs it.
-19. **Explore pagination.** `/explore` shows only the first 10 results: `listLogs` returns `hasMore`/`nextPage` but `ExploreResults` ignores them (home uses `InfiniteEvents`).
-20. **Queue alerting.** Nothing notices a growing backlog or dead-letter depth on `purranormal-image-jobs`.
-21. **Upload vs. generation race.** A manual `uploadCover` racing an in-flight generation for the same row can lose its cover: the fence refuses the stale generation's status write, but its R2 `put` to the same key has already happened. Narrow window, no data loss beyond the cover.
+17. **TypeScript project boundaries.** One `tsconfig.json` (plus `tsconfig.build.json` for CI) covers client, server and tests; separate projects would stop server-only types leaking into client code.
+18. **Legacy Cloudflare Pages project.** The old Pages project is still connected to the repo and its build fails on every commit; delete it or disconnect it.
+19. **Multi-environment strategy** (dev/staging/prod) when the project needs it.
+20. **Explore pagination.** `/explore` shows only the first 10 results: `listLogs` returns `hasMore`/`nextPage` but `ExploreResults` ignores them (home uses `InfiniteEvents`).
+21. **Queue alerting.** Nothing notices a growing backlog or dead-letter depth on `purranormal-image-jobs`.
+22. **Upload vs. generation race.** A manual `uploadCover` racing an in-flight generation for the same row can lose its cover: the fence refuses the stale generation's status write, but its R2 `put` to the same key has already happened. Narrow window, no data loss beyond the cover.
 
 ## Product and UX
 

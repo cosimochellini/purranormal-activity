@@ -119,7 +119,7 @@ queue path. The cron does not fire on its own locally; trigger it by hand:
 # fire the cron handler (the sweeper)
 curl -sS "http://localhost:5173/cdn-cgi/local/scheduled"
 
-# enqueue up to 50 pending rows right now (the sweeper handles the rest)
+# enqueue up to 50 pending rows right now (the cron sweeper only picks up rows idle for 10+ minutes)
 curl -sS -X POST http://localhost:5173/api/script \
   -H 'content-type: application/json' -d '{"secret":"<SECRET>"}'
 
@@ -163,7 +163,7 @@ minute from one IP they answer `429`.
 ### Production config
 
 - Server-only variables are Worker secrets, set with `pnpm exec wrangler secret put <NAME>`: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `OPENAI_API_KEY`, `SECRET`, and optionally `TELEGRAM_BOT_API_KEY`, `TELEGRAM_BOT_CHAT_IDS`.
-- `VITE_APP_URL` and `VITE_CLOUDFLARE_PUBLIC_URL` are baked into the bundle at build time from the `.env` of the machine that runs `pnpm run deploy`: set `VITE_APP_URL` to the production origin first, or canonical/OG links point at localhost.
+- `VITE_APP_URL` and `VITE_CLOUDFLARE_PUBLIC_URL` are baked into the bundle at build time from the `.env` of the machine that runs `pnpm run deploy`: set `VITE_APP_URL` to the production origin first (the `.env.example` default bakes in localhost; unset, it falls back to the R2 host).
 
 ### Deploy
 
@@ -202,9 +202,9 @@ See: [`wiki/manual-test.md`](./wiki/manual-test.md)
 CI runs lint, typecheck and tests with coverage on PRs to `main`. Docs are living
 documents: update them in the same PR as the code — the map of what to update
 lives in [`AGENTS.md`](./AGENTS.md#keeping-docs-alive), and
-`tests/docs/livingDocs.test.ts` fails when docs name (in inline code) paths,
-source file names (dotfiles excepted), `pnpm <script>` commands, env vars or identifiers that do not exist, link to a
-missing file or heading, or leave out a route, a script or an env var.
+`tests/docs/livingDocs.test.ts` fails when docs name (in inline code) paths, source file
+names (dotfiles excepted), `pnpm <script>` commands, env vars or identifiers that do not
+exist, link to a missing file or heading, or leave out a route, a script or an env var.
 
 ## License
 

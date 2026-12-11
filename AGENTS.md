@@ -161,7 +161,8 @@ stale lines instead of annotating them; git keeps the history.
 | a route under `start/routes/`                    | AGENTS.md Routes, README Core Routes, `wiki/manual-test.md`                                  |
 | `services/imagePipeline/`, queues or cron        | AGENTS.md Data Flow / bindings, CONTEXT.md                                                   |
 | a new module or public surface under `services/` | a CONTEXT.md entry, AGENTS.md Directory Layout                                               |
-| an env var or binding                            | `.env.example`, AGENTS.md Environment Variables, README Production config, `pnpm cf-typegen` |
+| an env var                                       | `.env.example`, AGENTS.md Environment Variables, README Production config, `pnpm cf-typegen` |
+| a binding in `wrangler.jsonc`                    | AGENTS.md bindings list, README Cloudflare Workers, `pnpm cf-typegen`                        |
 | a `package.json` script                          | README Scripts                                                                               |
 | setup, dev or deploy steps                       | README                                                                                       |
 | UI copy or a user flow                           | `wiki/manual-test.md`                                                                        |
@@ -169,7 +170,7 @@ stale lines instead of annotating them; git keeps the history.
 | work finished or deliberately deferred           | `backlog.md` (remove done items, add new deferrals)                                          |
 | a new doc                                        | the doc list in `tests/docs/livingDocs.test.ts`, README Documentation                        |
 
-`tests/docs/livingDocs.test.ts` enforces the mechanical part in CI: repo paths, file names (`.md`/`.ts`/`.tsx`/`.json`-style sources, dotfiles excepted),
-`pnpm <script>` commands, env vars and identifiers named in inline code spans must exist, links and anchors
-must resolve, and
-the docs must list every route, script and env var. The PR template asks for the rest.
+`tests/docs/livingDocs.test.ts` enforces the mechanical part in CI: repo paths, file names
+(`.md`/`.ts`/`.tsx`/`.json`-style sources, dotfiles excepted), `pnpm <script>` commands, env
+vars and identifiers named in inline code spans must exist, links and anchors must resolve,
+and the docs must list every route, script and env var. The PR template asks for the rest.
