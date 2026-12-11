@@ -40,8 +40,8 @@ Husky + lint-staged auto-formats staged files on commit via Biome.
 
 ### Primary Tech Stack
 
-- **Framework**: TanStack Start 1.169.7 + TanStack Router 1.170.46
-- **Build**: Vite 8.3.8 + `@cloudflare/vite-plugin` 1.70.1
+- **Framework**: TanStack Start 1.170.1 + TanStack Router 1.171.0
+- **Build**: Vite 8.4.2 + `@cloudflare/vite-plugin` 1.72.1
 - **Deployment**: Cloudflare Workers via `wrangler deploy`
 
 ### Shared Infrastructure (unchanged by migration)
