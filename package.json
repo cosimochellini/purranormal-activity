@@ -3,9 +3,9 @@
   "version": "0.14.15",
   "private": true,
   "engines": {
-    "node": ">=26.13.1"
+    "node": ">=26.15.0"
   },
-  "packageManager": "pnpm@12.23.0",
+  "packageManager": "pnpm@12.29.0",
   "scripts": {
     "preview": "vite preview",
     "deploy": "pnpm run build:start && wrangler deploy --config dist/server/wrangler.json",
@@ -31,10 +31,10 @@
     ]
   },
   "dependencies": {
-    "@ai-sdk/openai": "^4.0.123",
+    "@ai-sdk/openai": "^4.0.133",
     "@libsql/client": "^0.18.0",
-    "@tabler/icons-react": "^3.53.0",
-    "ai": "^7.0.181",
+    "@tabler/icons-react": "^3.57.0",
+    "ai": "^7.1.4",
     "classnames": "^2.5.1",
     "drizzle-orm": "^0.45.4",
     "react": "^19.3.1",
@@ -43,29 +43,29 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
-    "@cloudflare/vite-plugin": "1.70.1",
+    "@biomejs/biome": "2.6.10",
+    "@cloudflare/vite-plugin": "1.72.1",
     "@tailwindcss/postcss": "^4.3.5",
-    "@tanstack/react-router": "1.170.46",
-    "@tanstack/react-start": "1.169.7",
+    "@tanstack/react-router": "1.171.0",
+    "@tanstack/react-start": "1.170.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
-    "@types/node": "^26.6.10",
-    "@types/react": "^19.3.2",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "6.3.0",
+    "@vitejs/plugin-react": "6.3.1",
     "@vitest/coverage-v8": "^5.1.2",
     "drizzle-kit": "^0.31.11",
     "happy-dom": "^21.0.4",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.2",
-    "postcss": "^8.5.33",
+    "lint-staged": "^17.7.0",
+    "postcss": "^8.5.34",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
-    "vite": "8.3.8",
+    "vite": "8.4.2",
     "vitest": "^5.1.2",
-    "wrangler": "4.168.0"
+    "wrangler": "4.172.1"
   }
 }
