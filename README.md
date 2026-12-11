@@ -147,8 +147,8 @@ minute from one IP they answer `429`.
 
 ### Production config
 
-- Server-only variables are Worker secrets: `pnpm exec wrangler secret put TURSO_DATABASE_URL` (repeat for `TURSO_AUTH_TOKEN`, `OPENAI_API_KEY`, `SECRET`, and optionally `TELEGRAM_BOT_API_KEY`, `TELEGRAM_BOT_CHAT_IDS`).
-- `VITE_*` variables are baked into the bundle at build time from the `.env` of the machine that runs `pnpm run deploy`.
+- Server-only variables are Worker secrets, set with `pnpm exec wrangler secret put <NAME>`: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `OPENAI_API_KEY`, `SECRET`, and optionally `TELEGRAM_BOT_API_KEY`, `TELEGRAM_BOT_CHAT_IDS`.
+- `VITE_APP_URL` and `VITE_CLOUDFLARE_PUBLIC_URL` are baked into the bundle at build time from the `.env` of the machine that runs `pnpm run deploy`.
 
 ### Deploy
 

@@ -22,6 +22,9 @@ const DOC_PATHS = [
 const docs = DOC_PATHS.map((path) => ({ path, text: read(path) }))
 const docText = (path: string) => docs.find((d) => d.path === path)?.text ?? ''
 
+// The body of a `#…` heading, up to the next heading of any level.
+const sectionOf = (markdown: string, heading: string) =>
+  markdown.match(new RegExp(`^#+ ${heading}$([\\s\\S]*?)^#`, 'm'))?.[1] ?? ''
 const withoutFences = (text: string) => text.replace(/```[\s\S]*?```/g, '')
 const codeSpans = (text: string) =>
   [...withoutFences(text).matchAll(/`([^`\n]+)`/g)].map((m) => m[1].trim())
@@ -66,7 +69,7 @@ const walkNames = (dir: string): string[] =>
 const repoFileNames = new Set(walkNames('.'))
 
 const missingRepoPath = (token: string): boolean => {
-  const path = token.replace(/^@\//, '').replace(/(:\d+)+$/, '')
+  const path = token.replace(/^(@|\.)\//, '').replace(/(:\d+)+$/, '')
   if (!path.includes('/')) return FILE_NAME.test(path) && !repoFileNames.has(path)
   if (!REPO_ROOTS.has(path.split('/')[0])) return false
   return !['', '.ts', '.tsx', '/index.ts'].some((ext) => existsSync(join(root, path + ext)))
@@ -116,7 +119,11 @@ describe('living docs: paths and links', () => {
 describe('living docs: package.json scripts', () => {
   const scripts = Object.keys(JSON.parse(read('package.json')).scripts as Record<string, string>)
   // pnpm commands that are not package scripts.
-  const BUILTINS = new Set(['install', 'exec', 'add', 'dlx', 'i'])
+  const BUILTINS = new Set(
+    'add approve audit config create dedupe dlx env exec fetch i init install licenses link list ls outdated patch prune publish pack rebuild remove setup store unlink update why'.split(
+      ' ',
+    ),
+  )
 
   it.each(docs)('every `pnpm <script>` in $path exists', ({ text }) => {
     // Commands live in code: inline spans and fenced blocks, not prose.
@@ -160,9 +167,13 @@ describe('living docs: environment variables', () => {
     expect([...exampleKeys].sort()).toEqual([...new Set(codeKeys)].sort())
   })
 
-  it('AGENTS.md documents every variable', () => {
-    const agents = docText('AGENTS.md')
-    expect(exampleKeys.filter((key) => !agents.includes(`\`${key}\``))).toEqual([])
+  // AGENTS.md explains each variable; README "Production config" is the deploy checklist.
+  it.each([
+    ['AGENTS.md', 'Environment Variables'],
+    ['README.md', 'Production config'],
+  ])('%s "%s" documents every variable', (path, heading) => {
+    const text = sectionOf(docText(path), heading)
+    expect(exampleKeys.filter((key) => !text.includes(`\`${key}\``))).toEqual([])
   })
 
   it('worker-configuration.d.ts was generated from .env.example (`pnpm cf-typegen`)', () => {
@@ -191,8 +202,11 @@ describe('living docs: routes', () => {
     expect(routes).toContain('/')
   })
 
-  it.each(['README.md', 'AGENTS.md'])('%s lists every route', (path) => {
-    const text = docText(path)
+  it.each([
+    ['README.md', 'Core Routes'],
+    ['AGENTS.md', 'Routes'],
+  ])('%s "%s" lists every route', (path, heading) => {
+    const text = sectionOf(docText(path), heading)
     expect(routes.filter((route) => !text.includes(`\`${route}\``))).toEqual([])
   })
 })
@@ -242,15 +256,14 @@ describe('living docs: glossary symbols', () => {
     return known.get(word)
   }
 
-  it.each(['CONTEXT.md', 'AGENTS.md'])(
-    'every identifier named in %s exists in the code',
-    (path) => {
-      const missing = codeSpans(docText(path))
-        // File names (`backlog.md`, `config.test.ts`) are covered by the path check.
-        .filter((token) => IDENTIFIER.test(token) && !FILE_NAME.test(token))
-        .flatMap((token) => token.replace(/\(.*\)$/, '').split('.'))
-        .filter((part) => part.length >= 3 && !inCorpus(part))
-      expect([...new Set(missing)]).toEqual([])
-    },
-  )
+  // Names a doc mentions precisely because they no longer exist.
+  const RETIRED = new Set(['Discover', 'Stats', 'Secrets'])
+  it.each(DOC_PATHS)('every identifier named in %s exists in the code', (path) => {
+    const missing = codeSpans(docText(path))
+      // File names (`backlog.md`, `config.test.ts`) are covered by the path check.
+      .filter((token) => IDENTIFIER.test(token) && !FILE_NAME.test(token))
+      .flatMap((token) => token.replace(/\(.*\)$/, '').split('.'))
+      .filter((part) => part.length >= 3 && !RETIRED.has(part) && !inCorpus(part))
+    expect([...new Set(missing)]).toEqual([])
+  })
 })
