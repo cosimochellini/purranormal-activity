@@ -75,7 +75,7 @@ Image generation runs on a Cloudflare Queue, never inside a request.
 6. Two backstops: the dead-letter queue consumer forces a stuck row out of `Created`, and a 5-minute cron (`imagePipeline.sweep`) re-enqueues rows whose message was lost and abandons rows whose budget is gone
 7. `/$id` mounts `ImageStatusPoller`, which re-runs the route loader on a 3s/6s/12s backoff (10 polls each) until the status changes, and gives up after 30 polls (~3.5 min)
 
-**Anyone who puts a row into `Created` enqueues; only the consumer generates.** Entry points: `submitLog`, `updateLog` (when `imageDescription` changed, or the row is already `Created`), `POST /api/trigger/$id` (operator retry), `POST /api/script` (manual enqueue of all pending), and the cron sweeper.
+**Anyone who puts a row into `Created` enqueues; only the consumer generates.** Entry points: `submitLog`, `updateLog` (when `imageDescription` changed, or the row is already `Created`), `POST /api/trigger/$id` (operator retry), `POST /api/script` (manual enqueue of up to 50 pending rows), and the cron sweeper.
 
 Every server function or endpoint that can create, change or re-pend a row is secret-gated (`secretMiddleware` for server functions; `refineLog` is the only public one and it never writes): the sweeper pays for an image for any stale `Created` row regardless of who created it, so a single open endpoint would defeat the gates on all the others.
 
@@ -107,7 +107,7 @@ Three tables in Turso (SQLite): `log` (events with title, description, status, i
 
 **Server-only (read lazily through `serverEnv` in `env/server.ts`):**
 
-- `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `OPENAI_API_KEY`, `SECRET` — required; throw on first read when missing
+- `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `OPENAI_API_KEY`, `SECRET` — required; throw on first read when missing. `SECRET` must be lowercase: `checkSecret` lowercases the input only
 - `TELEGRAM_BOT_API_KEY`, `TELEGRAM_BOT_CHAT_IDS` (comma-separated) — optional; when unset the Telegram fan-out is skipped with a warning and "Send Notification" reports a failure
 
 **Cloudflare bindings (`wrangler.jsonc`, not env vars):**
@@ -169,7 +169,7 @@ stale lines instead of annotating them; git keeps the history.
 | work finished or deliberately deferred           | `backlog.md` (remove done items, add new deferrals)                                          |
 | a new doc                                        | the doc list in `tests/docs/livingDocs.test.ts`, README Documentation                        |
 
-`tests/docs/livingDocs.test.ts` enforces the mechanical part in CI: repo paths, file names,
+`tests/docs/livingDocs.test.ts` enforces the mechanical part in CI: repo paths, file names (dotfiles excepted),
 `pnpm <script>` commands, env vars and identifiers named in inline code spans must exist, links and anchors
 must resolve, and
 the docs must list every route, script and env var. The PR template asks for the rest.

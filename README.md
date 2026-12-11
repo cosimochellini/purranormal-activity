@@ -58,15 +58,19 @@ so local dev and preview read and write the **real** bucket instead of a simulat
 local one — which keeps uploaded covers resolvable from the public R2 host, but
 means image upload and deletion fail until you have logged in.
 
-4. Create the image-generation queues (once per Cloudflare account):
+4. Create the R2 bucket and the image-generation queues (once per Cloudflare account):
 
 ```bash
+pnpm exec wrangler r2 bucket create purranormal-images
+pnpm exec wrangler r2 bucket dev-url enable purranormal-images   # or attach a custom domain
 pnpm exec wrangler queues create purranormal-image-jobs
 pnpm exec wrangler queues create purranormal-image-jobs-dlq
 ```
 
-Both must exist **before** the first deploy — a producer binding to a missing
-queue is a hard deploy failure.
+All three must exist **before** the first deploy — a binding to a missing
+bucket or queue is a hard deploy failure. Put the bucket's public host (the
+r2.dev URL or your custom domain, without `https://`) in
+`VITE_CLOUDFLARE_PUBLIC_URL`.
 
 5. Apply the database schema (needs `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` in `.env`):
 
@@ -115,7 +119,7 @@ queue path. The cron does not fire on its own locally; trigger it by hand:
 # fire the cron handler (the sweeper)
 curl -sS "http://localhost:5173/cdn-cgi/local/scheduled"
 
-# enqueue every pending row right now
+# enqueue up to 50 pending rows right now (the sweeper handles the rest)
 curl -sS -X POST http://localhost:5173/api/script \
   -H 'content-type: application/json' -d '{"secret":"<SECRET>"}'
 
@@ -164,7 +168,7 @@ minute from one IP they answer `429`.
 ### Deploy
 
 ```bash
-pnpm run deploy   # keep the `run`: without it this is pnpm's built-in workspace deploy
+pnpm run deploy
 ```
 
 The repo is also connected to Cloudflare Workers Builds, which builds every push
@@ -199,7 +203,7 @@ CI runs lint, typecheck and tests with coverage on PRs to `main`. Docs are livin
 documents: update them in the same PR as the code — the map of what to update
 lives in [`AGENTS.md`](./AGENTS.md#keeping-docs-alive), and
 `tests/docs/livingDocs.test.ts` fails when docs name (in inline code) paths,
-file names, `pnpm <script>` commands, env vars or identifiers that do not exist, link to a
+file names (dotfiles excepted), `pnpm <script>` commands, env vars or identifiers that do not exist, link to a
 missing file or heading, or leave out a route, a script or an env var.
 
 ## License
