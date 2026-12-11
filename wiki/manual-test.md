@@ -1,10 +1,12 @@
 # 🧪 Purranormal Activity - Manual Test Cases
 
-> **Document for LLM Tester** | Chrome Mobile | Last Updated: 2026-02-25
+> **Document for LLM Tester** | Chrome Mobile
+>
+> Living document: when a route, a user flow or a piece of UI copy changes, update the matching cases in the same PR (see `AGENTS.md`, "Keeping docs alive").
 
 ---
 
-## 📋 Table of Contents
+## Table of Contents
 
 1. [Test Environment](#test-environment)
 2. [Functional Tests](#functional-tests)
@@ -12,35 +14,38 @@
    - [Explore Page](#explore-page)
    - [New Log Creation](#new-log-creation)
    - [Event Detail Page](#event-detail-page)
+   - [Image Generation](#image-generation)
+   - [Edit Page](#edit-page)
 3. [UI/UX Tests](#uiux-tests)
 4. [Edge Cases](#edge-cases)
 5. [Secret & Advanced Features](#secret--advanced-features)
+6. [Operator Routes](#operator-routes)
 
 ---
 
-## 🌐 Test Environment
+## Test Environment
 
-| Parameter    | Value                                       |
-| ------------ | ------------------------------------------- |
-| **Browser**  | Chrome Mobile                               |
-| **Viewport** | 375x667 (iPhone SE) or 390x844 (iPhone 14)  |
-| **Base URL** | `https://purranormal-activity.workers.dev/` |
-| **Network**  | Also test with "Slow 3G" throttling         |
+| Parameter    | Value                                                   |
+| ------------ | ------------------------------------------------------- |
+| **Browser**  | Chrome Mobile                                           |
+| **Viewport** | 375x667 (iPhone SE) or 390x844 (iPhone 14)              |
+| **Base URL** | `https://purranormal-activity.grandekello.workers.dev/` |
+| **Network**  | Also test with "Slow 3G" throttling                     |
 
 ---
 
-## 🔧 Functional Tests
+## Functional Tests
 
 ### Homepage
 
 #### TC-HOME-001: Homepage Load
 
-| Field               | Value                                                                                                                                                                |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Priority**        | Critical                                                                                                                                                             |
-| **Prerequisites**   | None                                                                                                                                                                 |
-| **Steps**           | 1. Navigate to `/`                                                                                                                                                   |
-| **Expected Result** | - Hero section visible with title "Track the Spooky Shenanigans..."<br>- "Recent Supernatural Sightings" section present<br>- Event list loaded (skeleton → content) |
+| Field               | Value                                                                                                                                                |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Priority**        | Critical                                                                                                                                             |
+| **Prerequisites**   | None                                                                                                                                                 |
+| **Steps**           | 1. Navigate to `/`                                                                                                                                   |
+| **Expected Result** | - Hero section visible with title "Purranormal Activity"<br>- "Recent Supernatural Sightings" section present<br>- Event list rendered with the page |
 
 #### TC-HOME-002: Navigation to Event Detail
 
@@ -56,7 +61,7 @@
 | Field               | Value                                                                                                         |
 | ------------------- | ------------------------------------------------------------------------------------------------------------- |
 | **Priority**        | High                                                                                                          |
-| **Prerequisites**   | More than 10 events in database                                                                               |
+| **Prerequisites**   | More than 18 events in database                                                                               |
 | **Steps**           | 1. Navigate to `/`<br>2. Scroll down to the end of the list                                                   |
 | **Expected Result** | - New events loaded automatically<br>- Loading indicator visible during fetch<br>- No duplicates among events |
 
@@ -75,12 +80,12 @@
 
 #### TC-EXPL-002: Search by Text
 
-| Field               | Value                                                                                                      |
-| ------------------- | ---------------------------------------------------------------------------------------------------------- |
-| **Priority**        | High                                                                                                       |
-| **Prerequisites**   | Existing events with different titles                                                                      |
-| **Steps**           | 1. Navigate to `/explore`<br>2. Type "magic" in the "Search Mysteries" field                               |
-| **Expected Result** | - List filtered in real-time<br>- Only events containing "magic" visible<br>- URL updated with query param |
+| Field               | Value                                                                                                                   |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **Priority**        | High                                                                                                                    |
+| **Prerequisites**   | Existing events with different titles                                                                                   |
+| **Steps**           | 1. Navigate to `/explore`<br>2. Type "magic" in the "Search Mysteries" field                                            |
+| **Expected Result** | - List filtered ~400ms after typing stops<br>- Only events containing "magic" visible<br>- URL updated with query param |
 
 #### TC-EXPL-003: Sorting
 
@@ -120,12 +125,12 @@
 
 #### TC-EXPL-007: No Results
 
-| Field               | Value                                                                        |
-| ------------------- | ---------------------------------------------------------------------------- |
-| **Priority**        | Medium                                                                       |
-| **Prerequisites**   | None                                                                         |
-| **Steps**           | 1. Navigate to `/explore`<br>2. Search "zzzzzzzzz123456789"                  |
-| **Expected Result** | - Message "No logs found" or similar<br>- Graceful UI, not a technical error |
+| Field               | Value                                                                          |
+| ------------------- | ------------------------------------------------------------------------------ |
+| **Priority**        | Medium                                                                         |
+| **Prerequisites**   | None                                                                           |
+| **Steps**           | 1. Navigate to `/explore`<br>2. Search "zzzzzzzzz123456789"                    |
+| **Expected Result** | - Message "No Mystical Mischief Found"<br>- Graceful UI, not a technical error |
 
 ---
 
@@ -185,15 +190,6 @@
 | **Steps**           | 1. Tap "Back"                                                           |
 | **Expected Result** | - Return to initial screen<br>- Original description preserved in field |
 
-#### TC-NEW-007: Missing Categories
-
-| Field               | Value                                                                                                  |
-| ------------------- | ------------------------------------------------------------------------------------------------------ |
-| **Priority**        | Low                                                                                                    |
-| **Prerequisites**   | AI suggests non-existent categories                                                                    |
-| **Steps**           | 1. Complete creation flow<br>2. If "Mystical Categories Discovered" appears, tap "View New Categories" |
-| **Expected Result** | - Modal with list of missing categories<br>- Ability to close modal                                    |
-
 ---
 
 ### Event Detail Page
@@ -216,7 +212,7 @@
 | **Steps**           | 1. Navigate to `/999999`                            |
 | **Expected Result** | - Custom 404 page<br>- Design consistent with theme |
 
-#### TC-DET-003: Notification Button (if visible)
+#### TC-DET-003: Notification Button
 
 | Field               | Value                                                                                                                                                                               |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -227,7 +223,96 @@
 
 ---
 
-## 🎨 UI/UX Tests
+### Image Generation
+
+#### TC-IMG-001: Image Appears Without Reload
+
+| Field               | Value                                                                                                                        |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| **Priority**        | Critical                                                                                                                     |
+| **Prerequisites**   | Just created a new log (status `Created`)                                                                                    |
+| **Steps**           | 1. Open `/{id}` for the new log<br>2. Wait without reloading                                                                 |
+| **Expected Result** | - Loading overlay visible while generating<br>- Generated image replaces it on its own (polling every 3s, then 6s, then 12s) |
+
+#### TC-IMG-002: Polling Stops
+
+| Field               | Value                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------ |
+| **Priority**        | Low                                                                                              |
+| **Prerequisites**   | A log stuck in `Created` (e.g. queue paused)                                                     |
+| **Steps**           | 1. Open `/{id}`<br>2. Wait ~4 minutes                                                            |
+| **Expected Result** | - Polling stops after ~3.5 minutes (30 polls)<br>- No error, overlay stays until a manual reload |
+
+#### TC-IMG-003: Generation Error State
+
+| Field               | Value                                                       |
+| ------------------- | ----------------------------------------------------------- |
+| **Priority**        | Medium                                                      |
+| **Prerequisites**   | A log with status `Error`                                   |
+| **Steps**           | 1. Open `/{id}`                                             |
+| **Expected Result** | - The "bug" fallback image is shown<br>- No loading overlay |
+
+---
+
+### Edit Page
+
+#### TC-EDIT-001: Save Changes
+
+| Field               | Value                                                                                               |
+| ------------------- | --------------------------------------------------------------------------------------------------- |
+| **Priority**        | High                                                                                                |
+| **Prerequisites**   | Existing event                                                                                      |
+| **Steps**           | 1. Open `/{id}/edit`<br>2. Change the title<br>3. Enter the correct secret<br>4. Tap "Save Changes" |
+| **Expected Result** | - Change saved<br>- New title visible on `/{id}`                                                    |
+
+#### TC-EDIT-002: Wrong Secret on Save
+
+| Field               | Value                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------------ |
+| **Priority**        | High                                                                                       |
+| **Prerequisites**   | Existing event                                                                             |
+| **Steps**           | 1. Open `/{id}/edit`<br>2. Change the title<br>3. Enter a wrong secret, tap "Save Changes" |
+| **Expected Result** | - Error "The secret password is incorrect…" shown<br>- Nothing saved                       |
+
+#### TC-EDIT-003: Image Description Change Regenerates
+
+| Field               | Value                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------------ |
+| **Priority**        | Medium                                                                                     |
+| **Prerequisites**   | Existing event with an image                                                               |
+| **Steps**           | 1. Open `/{id}/edit`<br>2. Change "Image Description"<br>3. Enter the correct secret, save |
+| **Expected Result** | - Event goes back to the generating overlay<br>- A new image appears (TC-IMG-001)          |
+
+#### TC-EDIT-004: Delete Event
+
+| Field               | Value                                                                                  |
+| ------------------- | -------------------------------------------------------------------------------------- |
+| **Priority**        | High                                                                                   |
+| **Prerequisites**   | A throwaway event                                                                      |
+| **Steps**           | 1. Open `/{id}/edit`<br>2. Enter the correct secret<br>3. Tap "Delete"                 |
+| **Expected Result** | - Redirect to `/`<br>- Event gone from home and `/explore`; `/{id}` shows the 404 page |
+
+#### TC-EDIT-005: Cover Upload
+
+| Field               | Value                                                                                                                                                                                                                                                                                                                                                      |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Priority**        | Medium                                                                                                                                                                                                                                                                                                                                                     |
+| **Prerequisites**   | Existing event                                                                                                                                                                                                                                                                                                                                             |
+| **Steps**           | 1. Open `/{id}/edit`<br>2. Tap the refresh icon at the bottom-right of the cover (aria-label "Update image") with the secret empty<br>3. Desktop only (the mobile picker offers images only): enter the correct secret, tap the icon, pick a non-image file<br>4. Tap the icon again, pick an image over 5 MB<br>5. Tap the icon again, pick a valid image |
+| **Expected Result** | - Step 2: "Enter the secret first"<br>- Step 3: "File must be an image"<br>- Step 4: "File is too large (max 5 MB)"<br>- Step 5: new cover visible                                                                                                                                                                                                         |
+
+#### TC-EDIT-006: Rate Limit on Secret
+
+| Field               | Value                                                                                                                               |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **Priority**        | Low                                                                                                                                 |
+| **Prerequisites**   | None                                                                                                                                |
+| **Steps**           | 1. Submit a wrong secret 11 times within a minute (any secret-gated form)                                                           |
+| **Expected Result** | - Around the 11th try (the limit is approximate, per Cloudflare location): "Too many attempts. Please wait a minute and try again." |
+
+---
+
+## UI/UX Tests
 
 ### TC-UX-001: Mobile Responsive Layout
 
@@ -252,10 +337,10 @@
 
 ### TC-UX-004: Visual Theme
 
-| Field        | Value                                                                                                                     |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| **Priority** | Medium                                                                                                                    |
-| **Verify**   | - Consistent colors (deep purple, midnight blue)<br>- "Magical" font loaded correctly<br>- Icons visible and recognizable |
+| Field        | Value                                                                                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Priority** | Medium                                                                                                                                                       |
+| **Verify**   | - Consistent night-sky colors (deep purples, black, glowing white/pink accents)<br>- Titles use the serif "magical" font<br>- Icons visible and recognizable |
 
 ### TC-UX-005: Basic Accessibility
 
@@ -266,33 +351,33 @@
 
 ---
 
-## ⚠️ Edge Cases
+## Edge Cases
 
 ### Input Validation
 
 #### TC-EDGE-001: Empty Description
 
-| Field               | Value                                                                                                     |
-| ------------------- | --------------------------------------------------------------------------------------------------------- |
-| **Priority**        | Critical                                                                                                  |
-| **Steps**           | 1. Navigate to `/new`<br>2. Leave description empty<br>3. Tap "Record Supernatural Event"                 |
-| **Expected Result** | - Inline error message visible<br>- Form NOT submitted<br>- Message: "Description is required" or similar |
+| Field               | Value                                                                                                               |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **Priority**        | Critical                                                                                                            |
+| **Steps**           | 1. Navigate to `/new`<br>2. Leave description empty<br>3. Tap "Record Supernatural Event"                           |
+| **Expected Result** | - Inline error message visible<br>- Form NOT submitted<br>- Message: "Please describe what mystical event occurred" |
 
 #### TC-EDGE-002: Description Too Short
 
-| Field               | Value                                                                             |
-| ------------------- | --------------------------------------------------------------------------------- |
-| **Priority**        | High                                                                              |
-| **Steps**           | 1. Navigate to `/new`<br>2. Enter only "hi"<br>3. Tap "Record Supernatural Event" |
-| **Expected Result** | - Validation error shown<br>- Minimum characters required indicated               |
+| Field               | Value                                                                               |
+| ------------------- | ----------------------------------------------------------------------------------- |
+| **Priority**        | High                                                                                |
+| **Steps**           | 1. Navigate to `/new`<br>2. Enter only spaces<br>3. Tap "Record Supernatural Event" |
+| **Expected Result** | - Validation error shown<br>- Form NOT submitted                                    |
 
 #### TC-EDGE-003: Description At Max Limit
 
-| Field               | Value                                                                                                               |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| **Priority**        | Medium                                                                                                              |
-| **Steps**           | 1. Navigate to `/new`<br>2. Enter text filling entire character limit<br>3. Verify counter "X characters remaining" |
-| **Expected Result** | - Counter shows 0 remaining<br>- Impossible to type beyond limit<br>- Counter color changes (warning)               |
+| Field               | Value                                                                                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Priority**        | Medium                                                                                                                                                       |
+| **Steps**           | 1. Navigate to `/new`<br>2. Enter 1000 characters, then one more<br>3. Watch the counter "X characters remaining"                                            |
+| **Expected Result** | - Counter turns orange below 500 remaining and shows 0 at the limit<br>- Past the limit the form shows a "1000 characters or less" error and does not submit |
 
 #### TC-EDGE-004: Wrong Secret
 
@@ -312,11 +397,11 @@
 
 #### TC-EDGE-006: "Other" Text Too Long
 
-| Field               | Value                                                                                                       |
-| ------------------- | ----------------------------------------------------------------------------------------------------------- |
-| **Priority**        | Medium                                                                                                      |
-| **Steps**           | 1. Select "Other" for a question<br>2. Attempt to enter more than 150 characters                            |
-| **Expected Result** | - Counter shows limit reached<br>- Text truncated or input blocked<br>- Message "Text too long" if exceeded |
+| Field               | Value                                                                            |
+| ------------------- | -------------------------------------------------------------------------------- |
+| **Priority**        | Medium                                                                           |
+| **Steps**           | 1. Select "Other" for a question<br>2. Attempt to enter more than 150 characters |
+| **Expected Result** | - Counter reaches "0 characters left"<br>- Input blocked at 150 characters       |
 
 #### TC-EDGE-007: No Answer Selected
 
@@ -338,11 +423,11 @@
 
 #### TC-EDGE-009: Disconnection During Submit
 
-| Field               | Value                                                                                                            |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| **Priority**        | High                                                                                                             |
-| **Steps**           | 1. Start submitting new log<br>2. Disable network during loading                                                 |
-| **Expected Result** | - User-friendly error shown<br>- Message: "Unable to connect to the server..."<br>- "Try Again" option available |
+| Field               | Value                                                                                                                                                                                                                   |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Priority**        | High                                                                                                                                                                                                                    |
+| **Steps**           | 1. Tap "Record Supernatural Event"<br>2. Disable network during loading                                                                                                                                                 |
+| **Expected Result** | - User-friendly error shown<br>- Message: "Unable to connect to the server..." (during "Save event" instead: "Unable to save the event. Please check your connection and try again.")<br>- "Try Again" option available |
 
 #### TC-EDGE-010: Double Tap Submit
 
@@ -406,19 +491,17 @@
 
 ---
 
-## 🔥 Secret & Advanced Features
-
-> **⚠️ Important**: These tests were not present in previous versions and cover features discovered through deep code analysis.
+## Secret & Advanced Features
 
 #### TC-ADV-001: Secret Edit Mode Access (Easter Egg)
 
-| Field               | Value                                                                               |
-| ------------------- | ----------------------------------------------------------------------------------- |
-| **Priority**        | Low (Hidden Feature)                                                                |
-| **Prerequisites**   | Detail page open                                                                    |
-| **Steps**           | 1. Tap rapidly (5 times) on event image in detail view                              |
-| **Expected Result** | - Redirect to `/edit` page<br>- Access admin/edit area (or login prompt)            |
-| **Notes**           | Found in `EventImage.tsx`: `if (clickCounter.current >= 5) return router.push(...)` |
+| Field               | Value                                                                                  |
+| ------------------- | -------------------------------------------------------------------------------------- |
+| **Priority**        | Low (Hidden Feature)                                                                   |
+| **Prerequisites**   | Detail page open                                                                       |
+| **Steps**           | 1. Tap the event image in the detail view 5 times                                      |
+| **Expected Result** | - Navigates to `/{id}/edit`<br>- Edit form shows a Secret field (no login)             |
+| **Notes**           | `components/events/EventImage.tsx` counts clicks, then `navigate({ to: '/$id/edit' })` |
 
 #### TC-ADV-002: "Magical Loading" Overlay (Generation Pending)
 
@@ -426,29 +509,58 @@
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Priority**        | High                                                                                                                                                   |
 | **Prerequisites**   | Just created a new log (Status `Created`)                                                                                                              |
-| **Steps**           | 1. Complete log creation<br>2. Be redirected to detail<br>3. Observe image                                                                             |
+| **Steps**           | 1. Complete log creation<br>2. Tap "View log"<br>3. Observe image                                                                                      |
 | **Expected Result** | - Dark overlay with "magical" progress bar<br>- Witty texts changing every 5s (e.g., "Teaching AI to paint...")<br>- Fallback image visible underneath |
 | **Notes**           | Covers the period when AI is still generating image on R2                                                                                              |
 
 #### TC-ADV-003: Mobile Audio Autoplay Handling
 
-| Field               | Value                                                                                         |
-| ------------------- | --------------------------------------------------------------------------------------------- |
-| **Priority**        | Medium                                                                                        |
-| **Prerequisites**   | Real mobile device (iOS/Android)                                                              |
-| **Steps**           | 1. Visit "Completed" page directly or after refresh (no prior interaction)<br>2. Verify audio |
-| **Expected Result** | - Must not crash if browser blocks autoplay<br>- No ugly native error popup                   |
+| Field               | Value                                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------------- |
+| **Priority**        | Medium                                                                                                        |
+| **Prerequisites**   | Real mobile device (iOS/Android)                                                                              |
+| **Steps**           | 1. Complete a new log on a phone with the sound muted or autoplay blocked<br>2. Watch the "Log saved!" screen |
+| **Expected Result** | - Must not crash if browser blocks autoplay<br>- No ugly native error popup                                   |
 
 #### TC-ADV-004: Social Preview (Telegram/WhatsApp)
 
-| Field               | Value                                                                                  |
-| ------------------- | -------------------------------------------------------------------------------------- |
-| **Priority**        | High                                                                                   |
-| **Prerequisites**   | External tool (FB Debugger) or Real App                                                |
-| **Steps**           | 1. Copy link of event with generated image<br>2. Paste in Telegram chat                |
-| **Expected Result** | - "Day #X" card generated correctly<br>- Event image visible<br>- Engaging description |
-| **Notes**           | Verifies OpenGraph meta tags in route files work as specified                          |
+| Field               | Value                                                                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------- |
+| **Priority**        | High                                                                                              |
+| **Prerequisites**   | External tool (FB Debugger) or Real App                                                           |
+| **Steps**           | 1. Copy link of event with generated image<br>2. Paste in Telegram chat                           |
+| **Expected Result** | - Preview title "Day N - <title>" (N = id × 2)<br>- Event image visible<br>- Engaging description |
+| **Notes**           | Verifies OpenGraph meta tags in route files work as specified                                     |
 
 ---
 
-_Document updated with deep code analysis (Revision 2 - English Version)._
+## Operator Routes
+
+Run with curl against the base URL; `<SECRET>` is the shared secret.
+
+#### TC-OPS-001: Enqueue Pending
+
+| Field               | Value                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------ |
+| **Priority**        | Medium                                                                                           |
+| **Prerequisites**   | Some events in `Created`                                                                         |
+| **Steps**           | 1. `POST /api/script` with body `{"secret":"<SECRET>"}`                                          |
+| **Expected Result** | - JSON success response<br>- Up to 50 pending events (lowest ids first) get images shortly after |
+
+#### TC-OPS-002: Retry One Event
+
+| Field               | Value                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------------ |
+| **Priority**        | Medium                                                                                     |
+| **Prerequisites**   | Existing event                                                                             |
+| **Steps**           | 1. `POST /api/trigger/{id}` with the secret<br>2. Repeat with an unknown id                |
+| **Expected Result** | - Step 1: success; event regenerates<br>- Step 2: `{ success: false, error: "not-found" }` |
+
+#### TC-OPS-003: Wrong Method and Rate Limit
+
+| Field               | Value                                                                                                                                                           |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Priority**        | Low                                                                                                                                                             |
+| **Prerequisites**   | None                                                                                                                                                            |
+| **Steps**           | 1. `POST /api/script` with a wrong secret 11 times in a minute<br>2. `GET /api/script`                                                                          |
+| **Expected Result** | - Step 1: `429` from around the 11th call (approximate limit; every call, any method, spends a token)<br>- Step 2, after a minute: `405` with an `Allow` header |

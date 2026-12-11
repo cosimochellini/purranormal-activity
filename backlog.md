@@ -1,57 +1,50 @@
-# Deferred Backlog (Not in Current Migration Scope)
+# Backlog
 
-This backlog is ordered and intentionally excluded from the current migration scope.
+Known gaps and deliberately deferred work. Living document: when you finish an
+item, delete it in the same PR; when you defer something, add it here.
 
-## 1) Technical Backlog
+## Technical
 
-1. Add automated tests (unit + integration + E2E) for core flows (`/`, `/explore`, `/new`, `/:id`, `/:id/edit`, the server functions, `/api/*`).
-2. Introduce API contract tests to lock payload compatibility and prevent accidental regressions.
-3. Replace permissive `200`-on-error API responses with proper HTTP status semantics and structured error model.
-4. Add request rate limiting for AI-heavy and notification endpoints (`refineLog`, `submitLog`, `notifyLog` server functions, `/api/trigger/*`).
-5. Add robust env validation at boot (zod schema + fail-fast startup errors).
-6. Add auth/authorization layer for edit/admin actions (instead of secret-only form flow).
-7. Replace polling-based image refresh with a push mechanism. _(Partially done: the 500ms reload is gone; `ImageStatusPoller` now re-runs the route loader on a 3s/6s/12s backoff, capped at ~3.5 min. A real push — Durable Object + WebSocket, or SSE — is still open.)_
-8. ~~Migrate image generation orchestration from trigger+redeploy to a proper job queue/workflow.~~ **Done** — Cloudflare Queues (`purranormal-image-jobs`) with one retry, a dead-letter consumer and a 5-minute cron sweeper.
-9. Add observability stack: structured logging, error reporting, trace IDs, request metrics.
-10. Add production runbooks for incidents (OpenAI failures, Turso outages, R2 upload errors, Telegram failures).
-11. Add retry/backoff policies and idempotency keys for write endpoints. _(Image generation is covered: atomic per-row attempt claim + one queue retry + retryability classification. The other write endpoints are not.)_
-12. Add DB migration safety flow (staging-like checks, rollback strategy, schema drift detection).
-13. Introduce stricter TypeScript project boundaries and shared API contract modules.
-14. Revisit `npm version patch` on each `dev` run (high noise in versioning).
-15. Optimize large component files into smaller feature modules after migration stabilizes.
-16. Replace `<img>` with a production-grade responsive image optimization strategy compatible with Workers.
-17. Harden CSP/security headers and baseline OWASP checks.
-18. Add dependency/update automation and vulnerability scan checks in CI.
-19. Add Workers-specific performance budgets and regression monitoring.
-20. Define multi-environment strategy (dev/staging/prod) when team/process requires it.
+1. **Route-level and E2E tests.** Unit and integration tests cover services, server-function logic, operator routes and components; no test exercises route loaders/pages end to end in a browser.
+2. **Contract tests for server functions.** `tests/actions` assert payloads case by case, but no contract suite ties the `types/api/*` shapes to what every handler returns.
+3. **HTTP status semantics on operator routes.** Validation failures and `not-found` still answer `200` with a failure body (`services/route/defineHandlers.ts`); only `405` and `429` use real status codes.
+4. **Env validation.** `env/server.ts` throws lazily on first read. A Workers env only exists per request, so a check has to run on the first request (or at deploy time), not at module load.
+5. **Real auth for edit/admin actions.** Every write is gated by one shared `SECRET` (rate-limited, constant-time compared); operator routes use the same password as the content forms.
+6. **Push instead of polling for image status.** `ImageStatusPoller` re-runs the loader on a 3s/6s/12s backoff and gives up after ~3.5 min; a Durable Object + WebSocket or SSE would remove the polling.
+7. **Observability.** Workers observability is on; logs are plain `console` output through `utils/logger.ts`. Structured logs, trace IDs, request metrics and error reporting are missing.
+8. **Incident runbooks** for OpenAI failures, Turso outages, R2 upload errors and Telegram failures.
+9. **Idempotency for writes other than image generation.** Image generation has the atomic claim + fence; a client retry of `submitLog` can insert the same event twice.
+10. **Schema drift.** The live Turso `log` table still has a `placeholder` column that `db/schema.ts` lacks, so `drizzle-kit push` stops on an interactive "was it renamed?" prompt for any new `log` column; answering wrong renames a production column. Until it is resolved, add `log` columns with an explicit `ALTER TABLE`. More broadly: no staging check or rollback plan for migrations.
+11. **Version bump on every `pnpm dev` / `pnpm generate`** (`npm version patch`) creates noise in `package.json`.
+12. **Large components.** `components/newLog/refinement.tsx` and `components/editLog/index.tsx` are worth splitting.
+13. **Responsive images.** Covers are plain `<img>`; no resizing/format negotiation compatible with Workers.
+14. **Content-Security-Policy.** Baseline security headers are set (`utils/http.ts`); CSP is deliberately not, yet.
+15. **Dependency automation + vulnerability scan in CI.** CI runs lint, typecheck and tests only.
+16. **Performance budgets** and regression monitoring for the Worker.
+17. **TypeScript project boundaries.** One `tsconfig.json` (plus `tsconfig.build.json` for CI) covers client, server and tests; separate projects would stop server-only types leaking into client code.
+18. **Legacy Cloudflare Pages project.** The old Pages project is still connected to the repo and its build fails on every commit; delete it or disconnect it.
+19. **Multi-environment strategy** (dev/staging/prod) when the project needs it.
+20. **Explore pagination.** `/explore` shows only the first 10 results: `listLogs` returns `hasMore`/`nextPage` but `ExploreResults` ignores them (home uses `InfiniteEvents`).
+21. **Queue alerting.** Nothing notices a growing backlog or dead-letter depth on `purranormal-image-jobs`.
+22. **Upload vs. generation race.** A manual `uploadCover` racing an in-flight generation for the same row can lose its cover: the fence refuses the stale generation's status write, but its R2 `put` to the same key has already happened. Narrow window, no data loss beyond the cover.
 
-## 2) Product and UX Backlog
+## Product and UX
 
-1. Reintroduce removed menu/footer destinations as real features (`Discover`, `Stats`, `Secrets`) or redesign navigation IA.
-2. Improve view transitions quality and consistency across browsers/devices.
-3. Add explicit loading and error states harmonized across all routes and forms.
-4. Improve accessibility baseline (keyboard interactions, ARIA audits, contrast checks, screen reader flow).
-5. Add richer Explore UX (saved filters, better empty states, applied filter badges, reset controls).
-6. Add admin/category management UX for missing categories flow (review/approve/edit).
-7. Add event timeline/history features and richer sorting dimensions.
-8. Improve notification UX (delivery feedback, retries, history, per-channel controls).
-9. Add user-facing status for image generation pipeline (queued/processing/failed/retry). _(The data now exists — `log.attempts` plus the `Created`/`Error` status — but `LogStatus` deliberately stayed at 3 values, so the UI still shows one undifferentiated "generating" overlay.)_
-10. Add localization strategy if multilingual support becomes relevant.
-11. Plan and execute domain transition from legacy `*.pages.dev` endpoint (redirects/custom domain strategy).
+1. **Navigation destinations.** `Discover`, `Stats` and `Secrets` were removed from the menu; reintroduce them as real features or redesign the navigation.
+2. **View transitions** quality and consistency across browsers/devices.
+3. **Loading and error states** harmonized across all routes and forms.
+4. **Accessibility baseline**: keyboard interactions, ARIA audit, contrast, screen-reader flow.
+5. **Richer Explore UX**: saved filters, applied-filter badges, reset controls.
+6. **Category management UI** (create/rename/re-icon categories).
+7. **Timeline/history** features and more sort dimensions.
+8. **Notification UX**: delivery feedback, history, per-channel controls.
+9. **Generation status in the UI.** `log.attempts` and the `Created`/`Error` status exist, but the UI shows one undifferentiated "generating" overlay; a retrying row looks like a fresh one.
+10. **Localization**, if multilingual support becomes relevant.
+11. **Custom domain.** The app lives on `*.workers.dev`, where the SSR edge cache (`withEdgeCache`) is a no-op; a custom domain turns it on.
 
-### New (from the queue migration)
+## Documentation
 
-1. Alert on queue backlog and dead-letter depth — nothing currently notices if the consumer stops keeping up.
-2. ~~`POST /api/log`~~ deleted: every write now goes through a secret-gated server function.
-3. A manual `uploadCover` that races an in-flight generation for the same row can be overwritten: the consumer's `store.put` writes the same R2 key and the upload's status flip does not cancel the claim already granted. Narrow window, no data loss beyond the cover itself.
-4. `/api/trigger/[id]`'s secret is the same shared password as the content endpoints; a real admin auth layer is still item 6 above.
-5. Surface `log.attempts` in the UI so a retrying row is distinguishable from a fresh one.
-6. `db/schema.ts` drifts from the live Turso `log` table, which still has a `placeholder` column. That drift makes `drizzle-kit push` stop on an interactive "was it renamed?" prompt for any new `log` column.
-
-## 3) Documentation Backlog
-
-1. Add an architecture decision record (ADR) for the migration choices and tradeoffs.
-2. Add reference docs for the server functions and the operator `/api/*` routes, with request/response examples.
-3. Add local setup guide for prod-like development with real service integrations.
-4. Add troubleshooting docs for Cloudflare Workers deploy/runtime issues.
-5. Add maintenance guide for future framework upgrades (TanStack Start, Vite, Wrangler).
+1. Reference docs for the server functions and operator routes, with request/response examples.
+2. Architecture decision records for the big choices (TanStack Start on Workers, Queues for generation, shared-secret writes).
+3. Troubleshooting guide for Workers deploy/runtime issues.
+4. Upgrade guide for TanStack Start, Vite and Wrangler majors.

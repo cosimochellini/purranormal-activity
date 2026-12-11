@@ -1,5 +1,4 @@
 import { LogStatus } from '@/data/enum/logStatus'
-import { noopEscalator } from '@/services/imagePipeline/adapters/noopEscalator'
 import { createImagePipeline } from '@/services/imagePipeline/core'
 import type {
   AiImagePort,
@@ -387,6 +386,3 @@ export const createTestPipeline = (
 
   return { pipeline, aiText, aiImage, store, repo, queue, escalator }
 }
-
-// Re-export the noop escalator so test setup files can wire it in once.
-export { noopEscalator }
