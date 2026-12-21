@@ -28,6 +28,38 @@ const getSendPhotoAPI = () =>
     'POST',
   )
 
+const OPERATION = { message: 'sendMessage', photo: 'sendPhoto' } as const
+
+/** Runs one Bot API call and folds a rejection or a thrown error into a `ChatResult`. */
+async function toChatResult(
+  chatId: string,
+  kind: keyof typeof OPERATION,
+  call: () => Promise<TelegramApiResponse>,
+): Promise<ChatResult> {
+  try {
+    const responseData = await call()
+
+    if (!responseData.ok) {
+      logger.error(`Telegram API error for chat ${chatId}:`, responseData.description)
+      return {
+        success: false,
+        error: responseData.description ?? `Telegram API rejected the ${kind}`,
+      }
+    }
+
+    return {
+      success: true,
+      messageId: responseData.result?.message_id,
+    }
+  } catch (error) {
+    logger.error(`Telegram ${OPERATION[kind]} failed for chat ${chatId}:`, error)
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Unknown error',
+    }
+  }
+}
+
 /**
  * Send a single Telegram message to a single chat.
  *
@@ -42,8 +74,8 @@ export async function sendMessage(
 ): Promise<ChatResult> {
   const { parseMode = 'HTML', disableWebPagePreview = true, silent = false } = options
 
-  try {
-    const responseData = await getSendMessageAPI()({
+  return toChatResult(chatId, 'message', () =>
+    getSendMessageAPI()({
       body: {
         chat_id: chatId.trim(),
         text,
@@ -51,27 +83,8 @@ export async function sendMessage(
         disable_web_page_preview: disableWebPagePreview,
         disable_notification: silent,
       },
-    })
-
-    if (!responseData.ok) {
-      logger.error(`Telegram API error for chat ${chatId}:`, responseData.description)
-      return {
-        success: false,
-        error: responseData.description ?? 'Telegram API rejected the message',
-      }
-    }
-
-    return {
-      success: true,
-      messageId: responseData.result?.message_id,
-    }
-  } catch (error) {
-    logger.error(`Telegram sendMessage failed for chat ${chatId}:`, error)
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : 'Unknown error',
-    }
-  }
+    }),
+  )
 }
 
 /**
@@ -101,8 +114,8 @@ export async function sendPhoto(
     replyToMessageId,
   } = options
 
-  try {
-    const responseData = await getSendPhotoAPI()({
+  return toChatResult(chatId, 'photo', () =>
+    getSendPhotoAPI()({
       body: {
         business_connection_id: businessConnectionId,
         chat_id: chatId.trim(),
@@ -123,25 +136,6 @@ export async function sendPhoto(
         reply_markup: replyMarkup,
         reply_to_message_id: replyParameters ? undefined : replyToMessageId,
       },
-    })
-
-    if (!responseData.ok) {
-      logger.error(`Telegram API error for chat ${chatId}:`, responseData.description)
-      return {
-        success: false,
-        error: responseData.description ?? 'Telegram API rejected the photo',
-      }
-    }
-
-    return {
-      success: true,
-      messageId: responseData.result?.message_id,
-    }
-  } catch (error) {
-    logger.error(`Telegram sendPhoto failed for chat ${chatId}:`, error)
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : 'Unknown error',
-    }
-  }
+    }),
+  )
 }

@@ -32,6 +32,56 @@ export const parseImageJob = (body: unknown): ImageJob | null => {
   return { v: 1, logId, source: source as ImageJob['source'] }
 }
 
+type ConsumerPipeline = QueueConsumerDeps['pipeline']
+
+const abandonDeadLetter = async (
+  pipeline: ConsumerPipeline,
+  log: Logger,
+  job: ImageJob,
+  attempts: number,
+): Promise<void> => {
+  log.error(`imageQueue: dead-lettered log ${job.logId}`, {
+    attempts,
+    source: job.source,
+  })
+  try {
+    await pipeline.abandon(job.logId, 'Image generation dead-lettered')
+  } catch (error) {
+    log.error('imageQueue: abandon threw in the dead-letter branch', {
+      error,
+      logId: job.logId,
+    })
+  }
+}
+
+/** Generates the image for one message; true when it has to be delivered again. */
+const shouldRetry = async (
+  pipeline: ConsumerPipeline,
+  log: Logger,
+  job: ImageJob,
+  attempts: number,
+): Promise<boolean> => {
+  let report: Awaited<ReturnType<ImagePipeline['generateImageFor']>>
+  try {
+    report = await pipeline.generateImageFor(job.logId, {
+      deliveryAttempt: attempts,
+    })
+  } catch (error) {
+    // `generateImageFor` is contractually non-throwing, so reaching here
+    // means a failure it could not even record (typically the DB being
+    // unreachable for both the claim and the error write). Retry rather
+    // than ack: on the last allowed delivery this routes the message to
+    // the dead-letter queue, whose branch forces the row out of `Created`.
+    log.error(`imageQueue: generateImageFor threw for log ${job.logId}`, {
+      error,
+      attempts,
+    })
+    return true
+  }
+
+  return report.status === 'failed' && report.retryable === true
+}
+
 export const createQueueConsumer = (deps: QueueConsumerDeps) => {
   const log = deps.logger ?? defaultLogger
   const queues = deps.queues ?? QUEUE_NAMES
@@ -53,19 +103,8 @@ export const createQueueConsumer = (deps: QueueConsumerDeps) => {
       }
 
       if (isDeadLetter) {
-        log.error(`imageQueue: dead-lettered log ${job.logId}`, {
-          attempts: message.attempts,
-          source: job.source,
-        })
-        try {
-          // react-doctor-disable-next-line async-await-in-loop -- each message is settled before the next one
-          await deps.pipeline.abandon(job.logId, 'Image generation dead-lettered')
-        } catch (error) {
-          log.error('imageQueue: abandon threw in the dead-letter branch', {
-            error,
-            logId: job.logId,
-          })
-        }
+        // react-doctor-disable-next-line async-await-in-loop -- each message is settled before the next one
+        await abandonDeadLetter(deps.pipeline, log, job, message.attempts)
         // Always ack: a dead-letter queue has no dead-letter queue of its own,
         // so a retry here either loops or is discarded. The cron sweeper is
         // the remaining net if `abandon` could not write.
@@ -84,26 +123,7 @@ export const createQueueConsumer = (deps: QueueConsumerDeps) => {
         continue
       }
 
-      let report: Awaited<ReturnType<ImagePipeline['generateImageFor']>>
-      try {
-        report = await deps.pipeline.generateImageFor(job.logId, {
-          deliveryAttempt: message.attempts,
-        })
-      } catch (error) {
-        // `generateImageFor` is contractually non-throwing, so reaching here
-        // means a failure it could not even record (typically the DB being
-        // unreachable for both the claim and the error write). Retry rather
-        // than ack: on the last allowed delivery this routes the message to
-        // the dead-letter queue, whose branch forces the row out of `Created`.
-        log.error(`imageQueue: generateImageFor threw for log ${job.logId}`, {
-          error,
-          attempts: message.attempts,
-        })
-        message.retry({ delaySeconds })
-        continue
-      }
-
-      if (report.status === 'failed' && report.retryable) {
+      if (await shouldRetry(deps.pipeline, log, job, message.attempts)) {
         message.retry({ delaySeconds })
         continue
       }

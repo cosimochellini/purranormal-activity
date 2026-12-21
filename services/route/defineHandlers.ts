@@ -252,6 +252,82 @@ const readQuery = (request: Request): Record<string, string> => {
   return Object.fromEntries(searchParams)
 }
 
+type AnyMethodConfig = MethodConfig<unknown, unknown, unknown, unknown>
+
+type ParsedInput =
+  | ValidationFailure
+  | { success: true; input: Parameters<AnyMethodConfig['handler']>[0] }
+
+const readInput = async (
+  methodConfig: AnyMethodConfig,
+  ctx: FrameworkCtx,
+): Promise<ParsedInput> => {
+  const errors: Record<string, string[]> = {}
+
+  // Read slots lazily: a method without `body` never invokes
+  // `request.json()`. Same for query / params.
+  const rawBody = methodConfig.body ? await readBody(ctx.request) : undefined
+  const rawQuery = methodConfig.query ? readQuery(ctx.request) : undefined
+  const rawParams = methodConfig.params ? (ctx.params ?? {}) : undefined
+
+  // Sequential on purpose: each call appends to `errors` in slot order.
+  // react-doctor-disable-next-line async-parallel
+  const parsedBody = await parseSlot(methodConfig.body, rawBody, errors)
+  // react-doctor-disable-next-line server-sequential-independent-await
+  const parsedQuery = await parseSlot(methodConfig.query, rawQuery, errors)
+  const parsedParams = await parseSlot(methodConfig.params, rawParams, errors)
+
+  if (Object.keys(errors).length > 0) {
+    // Strip the sentinel before exposing the response — its presence
+    // only signals "a slot failed but produced no field-level errors".
+    delete errors[FAILED_SLOT_SENTINEL]
+    return { success: false, errors }
+  }
+
+  return {
+    success: true,
+    input: { body: parsedBody, query: parsedQuery, params: parsedParams },
+  }
+}
+
+const toResponse = (
+  reporter: FriendlyReporter<Response>,
+  handlerResult: Awaited<ReturnType<AnyMethodConfig['handler']>>,
+): Response => {
+  // Discriminate AIResult vs RouteResult by shape. `RouteResult` carries
+  // `data`; `AIResult` carries `ok: true + value` or `ok: false + error +
+  // message`. A handler that returns neither is a programmer error — we
+  // throw at runtime so the reporter's catch path surfaces it instead of
+  // silently dispatching one shape as the other.
+  const isRR = isRouteResult(handlerResult)
+  const isAI = isAIResult<RouteResult<unknown>>(handlerResult)
+
+  if (isAI && !isRR) {
+    if (handlerResult.ok) {
+      const inner = handlerResult.value
+      return ok(inner.data)
+    }
+    const ai = reporter.fromAi(handlerResult)
+    // `fromAi(!ok)` always returns `{ ok: false, response }` here.
+    if (!ai.ok) return ai.response
+    // Defensive: an `ok` branch here would mean the reporter accepted a
+    // success envelope, but we only reach this branch when `ok=false`.
+    /* c8 ignore next */
+    return ok(ai.value as RouteResult<unknown>['data'])
+  }
+
+  if (!isRR) {
+    // Neither RouteResult nor AIResult. Reject loudly so the reporter
+    // catches it and the surface stays consistent — see #11 footgun.
+    throw new Error(
+      'defineHandlers: handler returned a value that is neither RouteResult ({ data }) nor AIResult ({ ok, value | error+message }).',
+    )
+  }
+
+  const routeResult = handlerResult as RouteResult<unknown>
+  return ok(routeResult.data)
+}
+
 /**
  * Build the per-method handler map.
  *
@@ -268,7 +344,7 @@ export const defineHandlers = <C extends ConfigMapInternal>(
   const routeId = options.route ?? 'unknown'
 
   for (const [methodName, methodConfigRaw] of Object.entries(config) as Array<
-    [Method, MethodConfig<unknown, unknown, unknown, unknown> | undefined]
+    [Method, AnyMethodConfig | undefined]
   >) {
     if (!methodConfigRaw) continue
     const methodConfig = methodConfigRaw
@@ -277,70 +353,18 @@ export const defineHandlers = <C extends ConfigMapInternal>(
       methodConfig.reporter.guard(async () => {
         const log = createScopedLogger({ method: methodName, route: routeId }, options.loggerSink)
 
-        const errors: Record<string, string[]> = {}
+        const parsed = await readInput(methodConfig, ctx)
+        if (!parsed.success) return ok(parsed satisfies ValidationFailure)
 
-        // Read slots lazily: a method without `body` never invokes
-        // `request.json()`. Same for query / params.
-        const rawBody = methodConfig.body ? await readBody(ctx.request) : undefined
-        const rawQuery = methodConfig.query ? readQuery(ctx.request) : undefined
-        const rawParams = methodConfig.params ? (ctx.params ?? {}) : undefined
-
-        // Sequential on purpose: each call appends to `errors` in slot order.
-        // react-doctor-disable-next-line async-parallel
-        const parsedBody = await parseSlot(methodConfig.body, rawBody, errors)
-        // react-doctor-disable-next-line server-sequential-independent-await
-        const parsedQuery = await parseSlot(methodConfig.query, rawQuery, errors)
-        const parsedParams = await parseSlot(methodConfig.params, rawParams, errors)
-
-        if (Object.keys(errors).length > 0) {
-          // Strip the sentinel before exposing the response — its presence
-          // only signals "a slot failed but produced no field-level errors".
-          delete errors[FAILED_SLOT_SENTINEL]
-          const failure: ValidationFailure = { success: false, errors }
-          return ok(failure)
-        }
-
-        const input = { body: parsedBody, query: parsedQuery, params: parsedParams }
         const routeCtx: RouteContext = {
           request: ctx.request,
           params: ctx.params ?? {},
           log,
         }
 
-        const handlerResult = await methodConfig.handler(input, routeCtx)
+        const handlerResult = await methodConfig.handler(parsed.input, routeCtx)
 
-        // Discriminate AIResult vs RouteResult by shape. `RouteResult` carries
-        // `data`; `AIResult` carries `ok: true + value` or `ok: false + error +
-        // message`. A handler that returns neither is a programmer error — we
-        // throw at runtime so the reporter's catch path surfaces it instead of
-        // silently dispatching one shape as the other.
-        const isRR = isRouteResult(handlerResult)
-        const isAI = isAIResult<RouteResult<unknown>>(handlerResult)
-
-        if (isAI && !isRR) {
-          if (handlerResult.ok) {
-            const inner = handlerResult.value
-            return ok(inner.data)
-          }
-          const ai = methodConfig.reporter.fromAi(handlerResult)
-          // `fromAi(!ok)` always returns `{ ok: false, response }` here.
-          if (!ai.ok) return ai.response
-          // Defensive: an `ok` branch here would mean the reporter accepted a
-          // success envelope, but we only reach this branch when `ok=false`.
-          /* c8 ignore next */
-          return ok(ai.value as RouteResult<unknown>['data'])
-        }
-
-        if (!isRR) {
-          // Neither RouteResult nor AIResult. Reject loudly so the reporter
-          // catches it and the surface stays consistent — see #11 footgun.
-          throw new Error(
-            'defineHandlers: handler returned a value that is neither RouteResult ({ data }) nor AIResult ({ ok, value | error+message }).',
-          )
-        }
-
-        const routeResult = handlerResult as RouteResult<unknown>
-        return ok(routeResult.data)
+        return toResponse(methodConfig.reporter, handlerResult)
       })
   }
 
