@@ -72,7 +72,7 @@ export function SendNotificationButton({ logId }: SendNotificationButtonProps) {
       >
         <div className="flex items-center gap-1.5">
           Send Notification
-          <IconBrandTelegram className="h-4 w-4" />
+          <IconBrandTelegram aria-hidden="true" className="h-4 w-4" />
         </div>
       </SpookyButton>
 
@@ -120,7 +120,7 @@ export function SendNotificationButton({ logId }: SendNotificationButtonProps) {
               {response?.success ? (
                 <>
                   <p className="text-green-300 font-medium text-sm sm:text-base leading-snug">
-                    🎉 Your paranormal event has been successfully shared!
+                    Your paranormal event has been shared on Telegram.
                   </p>
                   <p className="text-purple-200/70 text-xs sm:text-sm">
                     Message ID: {response.messageId}
@@ -129,7 +129,7 @@ export function SendNotificationButton({ logId }: SendNotificationButtonProps) {
               ) : (
                 <>
                   <p className="text-red-300 font-medium text-sm sm:text-base leading-snug">
-                    😿 Something went wrong with the notification
+                    The notification could not be sent.
                   </p>
                   <p className="text-purple-200/70 text-xs sm:text-sm break-words">
                     {response?.error || 'Unknown error occurred'}

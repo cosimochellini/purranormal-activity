@@ -108,7 +108,7 @@ function RouteComponent() {
           </div>
 
           <div className="space-y-2">
-            <h2 className="text-xl font-magical text-purple-300">Paranormal Categories</h2>
+            <h2 className="font-magical text-xl">Paranormal Categories</h2>
             <div className="flex flex-wrap gap-2" style={styles.categories}>
               {log.categories.map((category) => (
                 <Category key={category} category={category} />
