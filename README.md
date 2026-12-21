@@ -215,6 +215,8 @@ minute from one IP they answer `429`.
 | `pnpm lint:fix`      | apply Biome fixes                                                             |
 | `pnpm format`        | format with Biome                                                             |
 | `pnpm typecheck`     | `tsc --noEmit` over the production code (`tsconfig.build.json`)               |
+| `pnpm fallow`        | [Fallow](https://fallow.tools): health score ≥ 90, duplication ≤ 10%          |
+| `pnpm react-doctor`  | [React Doctor](https://www.react.doctor) score ≥ 90 (calls its score API)     |
 | `pnpm test`          | run the Vitest suite                                                          |
 | `pnpm test:watch`    | Vitest in watch mode                                                          |
 | `pnpm test:coverage` | run the suite with coverage thresholds (what CI runs)                         |
