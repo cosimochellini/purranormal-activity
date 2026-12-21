@@ -24,11 +24,6 @@ import type {
 export type {
   AIError,
   AIResult,
-  Answer,
-  LogDetails,
-  LogDetailsCategory,
-  QuestionSpec,
-  StoryForge,
 } from './types'
 
 const QUESTIONS_MODEL = 'gpt-6-luna'

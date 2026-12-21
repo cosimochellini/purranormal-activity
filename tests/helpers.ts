@@ -14,7 +14,7 @@ import { vi } from 'vitest'
 //   expect(db.select).toHaveBeenCalled()
 // ---------------------------------------------------------------------------
 
-export interface FakeDb {
+interface FakeDb {
   // Spied chainable methods
   select: ReturnType<typeof vi.fn>
   from: ReturnType<typeof vi.fn>
@@ -117,39 +117,7 @@ export const mockFetchOnce = (body: unknown, init: ResponseInit = { status: 200 
   )
 }
 
-export const mockFetchSequence = (responses: Array<{ body: unknown; init?: ResponseInit }>) => {
-  for (const { body, init } of responses) {
-    mockFetchOnce(body, init)
-  }
-}
-
 export const mockFetchReject = (error: Error = new Error('network error')) => {
   const fetchMock = globalThis.fetch as ReturnType<typeof vi.fn>
   fetchMock.mockRejectedValueOnce(error)
 }
-
-// ---------------------------------------------------------------------------
-// OpenAI client mock factory
-// ---------------------------------------------------------------------------
-
-export interface MockOpenAIOptions {
-  chatCompletion?: unknown
-  imageGenerate?: unknown
-  responseCreate?: unknown
-}
-
-export const mockOpenAIClient = (options: MockOpenAIOptions = {}) => ({
-  chat: {
-    completions: {
-      create: vi.fn(
-        async () => options.chatCompletion ?? { choices: [{ message: { content: '{}' } }] },
-      ),
-    },
-  },
-  images: {
-    generate: vi.fn(async () => options.imageGenerate ?? { data: [{ b64_json: 'AAAA' }] }),
-  },
-  responses: {
-    create: vi.fn(async () => options.responseCreate ?? { output_text: '{}' }),
-  },
-})

@@ -24,7 +24,7 @@ const composeViaStoryForge = async (event: LogWithCategories): Promise<string> =
   return r.value
 }
 
-export interface NotifyOutcome {
+interface NotifyOutcome {
   /** True iff every configured chat received both the text and the photo. */
   delivered: boolean
   /** Number of chats whose text message succeeded. */
@@ -37,7 +37,7 @@ export interface NotifyOutcome {
   messageId?: number
 }
 
-export interface Notifier {
+interface Notifier {
   notify(event: LogWithCategories): Promise<NotifyOutcome>
 }
 

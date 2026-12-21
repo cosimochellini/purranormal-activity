@@ -10,18 +10,7 @@ import eighth from './8.webp'
 import ninth from './9.webp'
 import tenth from './10.webp'
 
-export const images = [
-  first,
-  second,
-  third,
-  fourth,
-  fifth,
-  sixth,
-  seventh,
-  eighth,
-  ninth,
-  tenth,
-] as const
+const images = [first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth] as const
 
 export function randomImage() {
   return randomItem(images)

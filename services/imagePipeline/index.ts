@@ -9,26 +9,6 @@ import type { ImagePipeline, PipelineDeps } from './ports'
 
 export { createQueueConsumer, parseImageJob } from './consumer'
 export { createImagePipeline } from './core'
-export type {
-  AiImagePort,
-  AiTextPort,
-  AttemptContext,
-  DraftLog,
-  EnqueueSource,
-  EscalatorPort,
-  ImageJob,
-  ImagePipeline,
-  ImageStorePort,
-  LogRepositoryPort,
-  LogRow,
-  PendingRow,
-  PipelineDeps,
-  PipelineReport,
-  QueuePort,
-  SubmitInput,
-  SubmitResult,
-  SweepSummary,
-} from './ports'
 export { createQueueProducer } from './queue'
 
 export const createDefaultImagePipeline = (overrides: Partial<PipelineDeps> = {}): ImagePipeline =>

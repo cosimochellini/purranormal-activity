@@ -69,7 +69,7 @@ const looksLikeAiError = (message: string) => {
 const enrichErrorMessage = (error: unknown): string =>
   error instanceof Error ? `${error.name}: ${error.message}` : String(error)
 
-export interface FriendlyCopy {
+interface FriendlyCopy {
   /**
    * Map a structured AIResult error envelope to user-facing copy.
    *
@@ -119,7 +119,7 @@ export const friendlyCopy = (m: FriendlyMessages): FriendlyCopy => ({
   },
 })
 
-export interface FriendlyConfig<TResponse> {
+interface FriendlyConfig<TResponse> {
   messages: FriendlyMessages
   /** Slot the friendly string into the route's response shape. Bound once per route. */
   build: (text: string) => TResponse

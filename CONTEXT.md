@@ -98,7 +98,7 @@ The port through which `imagePipeline` notifies operators when a secondary
 write fails after a primary failure has already been recorded. Pipeline core
 stays presentation-free; adapters own the channel + formatting. Production
 uses `telegramEscalator` (`services/imagePipeline/adapters/`), a fan-out to
-every configured Telegram chat; tests inject `createRecordingEscalator`
+every configured Telegram chat; tests read `createTestPipeline().escalator`
 (`tests/fakes/imagePipeline.ts`), which records calls without sending.
 
 ## storyForge

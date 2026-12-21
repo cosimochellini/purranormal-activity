@@ -156,7 +156,7 @@ After changing a binding or `.env.example`, run `pnpm cf-typegen` and commit the
 ## Testing
 
 - Co-located unit tests (`utils/`, `services/`, `hooks/`, `env/` — `*.test.ts`) plus `tests/` for wider suites: `tests/actions` (server-function logic), `tests/api` (operator routes), `tests/components`, `tests/services`, `tests/types`, `tests/docs` (living-docs drift checks).
-- Shared helpers: `tests/helpers.ts` (fake Drizzle), `tests/fakes/` (image pipeline + queue fakes, `createRecordingEscalator`), `tests/stubs/cloudflare-workers.ts` (aliased for `cloudflare:workers` in `vitest.config.ts`), `test-setup.ts` (env stubs, logger).
+- Shared helpers: `tests/helpers.ts` (fake Drizzle), `tests/fakes/` (image pipeline + queue fakes, `createTestPipeline`), `tests/stubs/cloudflare-workers.ts` (aliased for `cloudflare:workers` in `vitest.config.ts`), `test-setup.ts` (env stubs, logger).
 - The default environment is `node`; component and hook tests opt in with a `/** @vitest-environment happy-dom */` pragma.
 - `pnpm typecheck` uses `tsconfig.build.json`, which excludes tests, so test files are only type-checked by your editor.
 

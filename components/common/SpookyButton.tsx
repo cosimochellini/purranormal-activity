@@ -1,7 +1,7 @@
 import cn from 'classnames'
 import { type SpookyButtonVariant, spookyButtonClass } from './spookyButtonClass'
 
-export interface SpookyButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+interface SpookyButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   children: React.ReactNode
   variant?: SpookyButtonVariant
   isLoading?: boolean

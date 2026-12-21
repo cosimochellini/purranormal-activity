@@ -10,7 +10,7 @@ import { objectKey } from './index'
  * ambient type from `worker-configuration.d.ts`, so no import is needed for it
  * either.
  */
-export interface ImageStore {
+interface ImageStore {
   put(id: number, bytes: Uint8Array): Promise<void>
   delete(id: number): Promise<void>
 }

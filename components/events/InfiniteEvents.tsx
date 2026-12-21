@@ -1,9 +1,7 @@
 import type { LogWithCategories } from '@/db/schema'
 import { useInfiniteScroll } from '@/hooks/useInfiniteScroll'
-import { range } from '@/utils/array'
 
 import { EventCard } from './EventCard'
-import { EventCardSkeleton } from './EventCardSkeleton'
 import { IntersectionTrigger } from './IntersectionTrigger'
 import { LoadingState } from './LoadingState'
 
@@ -51,20 +49,6 @@ export function InfiniteEvents({ initialLogs, initialLimit }: InfiniteEventsProp
           <LoadingState count={initialLimit} showSkeletons={shouldShowSkeletons} />
         </div>
       )}
-    </div>
-  )
-}
-
-interface InfiniteEventsSkeletonProps {
-  count?: number
-}
-
-export function InfiniteEventsSkeleton({ count = 6 }: InfiniteEventsSkeletonProps) {
-  return (
-    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      {range(count).map((index) => (
-        <EventCardSkeleton key={`initial-skeleton-${index}`} />
-      ))}
     </div>
   )
 }
