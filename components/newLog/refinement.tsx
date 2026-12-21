@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { FormError } from '../common/FormError'
 import { SpookyButton } from '../common/SpookyButton'
 import { SpookyInput } from '../common/SpookyInput'
 import type { StateSectionProps } from '.'
@@ -25,6 +26,39 @@ function SecretField({ value, error, onChange }: SecretFieldProps) {
         onChange={(e) => onChange(e.target.value)}
       />
       <p className="text-sm text-purple-200/80">The shared secret word that lets you save.</p>
+    </div>
+  )
+}
+
+interface RefinementActionsProps {
+  isSubmitting: boolean
+  canSubmit: boolean
+  onBack?: () => void
+  onSubmit: () => void
+}
+
+function RefinementActions({ isSubmitting, canSubmit, onBack, onSubmit }: RefinementActionsProps) {
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-col gap-4 sm:flex-row">
+        <SpookyButton onClick={onBack} disabled={isSubmitting} variant="secondary">
+          Back
+        </SpookyButton>
+
+        <SpookyButton
+          onClick={onSubmit}
+          disabled={isSubmitting || !canSubmit}
+          className="flex-1"
+          isLoading={isSubmitting}
+        >
+          Save event
+        </SpookyButton>
+      </div>
+      {!canSubmit && (
+        <p className="text-center text-sm text-purple-200/80">
+          Answer or skip every question to save.
+        </p>
+      )}
     </div>
   )
 }
@@ -77,33 +111,14 @@ export function RefinementSection({
         }}
       />
 
-      {errorMessage && (
-        <p role="alert" className="rounded-md bg-red-950/60 p-3 text-sm text-red-200">
-          {errorMessage}
-        </p>
-      )}
+      {errorMessage && <FormError message={errorMessage} />}
 
-      <div className="space-y-2">
-        <div className="flex flex-col gap-4 sm:flex-row">
-          <SpookyButton onClick={onPrevious} disabled={isSubmitting} variant="secondary">
-            Back
-          </SpookyButton>
-
-          <SpookyButton
-            onClick={() => submit(answers, secret)}
-            disabled={isSubmitting || !allAnswersFilled}
-            className="flex-1"
-            isLoading={isSubmitting}
-          >
-            Save event
-          </SpookyButton>
-        </div>
-        {!allAnswersFilled && (
-          <p className="text-center text-sm text-purple-200/80">
-            Answer or skip every question to save.
-          </p>
-        )}
-      </div>
+      <RefinementActions
+        isSubmitting={isSubmitting}
+        canSubmit={allAnswersFilled}
+        onBack={onPrevious}
+        onSubmit={() => submit(answers, secret)}
+      />
     </div>
   )
 }

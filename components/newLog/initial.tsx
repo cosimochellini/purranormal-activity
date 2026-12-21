@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { ARRAY_LIMITS, CHARACTER_LIMITS, UI_CONFIG, VALIDATION_MESSAGES } from '@/constants'
 import { refineLog as refineLogFn } from '@/start/services/logs'
 import { logger } from '../../utils/logger'
+import { FormError } from '../common/FormError'
 import { Loading } from '../common/Loading'
 import { SpookyButton } from '../common/SpookyButton'
 import { SpookyCard } from '../common/SpookyCard'
@@ -130,11 +131,7 @@ export function InitialSection({ onNext, description: initialDescription }: Stat
           </p>
         </div>
 
-        {requestError && (
-          <p role="alert" className="rounded-md bg-red-950/60 p-3 text-sm text-red-200">
-            {requestError}
-          </p>
-        )}
+        {requestError && <FormError message={requestError} />}
 
         <SpookyButton type="submit" fullWidth>
           {requestError ? 'Try again' : 'Continue'}

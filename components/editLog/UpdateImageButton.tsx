@@ -8,6 +8,7 @@ import { uploadCover } from '@/start/services/logs'
 import { invalidateTags } from '@/utils/invalidation'
 import { logger } from '@/utils/logger'
 import { secretErrorMessage } from '@/utils/secret'
+import { FormError } from '../common/FormError'
 
 interface UpdateImageButtonProps {
   id: number
@@ -116,11 +117,7 @@ export function UpdateImageButton({ id, secret, onSecretError }: UpdateImageButt
         />
       </button>
 
-      {error && (
-        <p role="alert" className="rounded-md bg-red-950/60 p-3 text-sm text-red-200">
-          {error}
-        </p>
-      )}
+      {error && <FormError message={error} />}
     </>
   )
 }

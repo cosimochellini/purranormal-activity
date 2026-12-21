@@ -110,6 +110,37 @@ function EditActions({ submitting, onDelete }: EditActionsProps) {
   )
 }
 
+/** Why the last cover generation failed, as stored on the event. */
+function CoverError({ message }: { message: string }) {
+  return (
+    <div className="rounded-md bg-red-950/60 p-4 text-red-200">
+      <h2 className="mb-2 font-bold">The cover spell failed</h2>
+      <p className="text-sm">{message}</p>
+    </div>
+  )
+}
+
+interface CoverEditorProps {
+  log: LogWithCategories
+  secret: string
+  onSecretError: (message: string) => void
+}
+
+function CoverEditor({ log, secret, onSecretError }: CoverEditorProps) {
+  return (
+    <div className="relative group">
+      <EventImage
+        log={log}
+        className="pb-8"
+        width={200}
+        height={200}
+        style={transitions(log.id).image}
+      />
+      <UpdateImageButton id={log.id} secret={secret} onSecretError={onSecretError} />
+    </div>
+  )
+}
+
 interface EditLogFormProps {
   initialData: LogWithCategories
 }
@@ -123,24 +154,9 @@ export function EditLogForm({ initialData }: EditLogFormProps) {
     secret: '',
   }))
 
-  const styles = transitions(initialData.id)
-
   return (
     <>
-      <div className="relative group">
-        <EventImage
-          log={initialData}
-          className="pb-8"
-          width={200}
-          height={200}
-          style={styles.image}
-        />
-        <UpdateImageButton
-          id={initialData.id}
-          secret={formData.secret}
-          onSecretError={setSecretError}
-        />
-      </div>
+      <CoverEditor log={initialData} secret={formData.secret} onSecretError={setSecretError} />
 
       <form
         onSubmit={(e) => {
@@ -155,12 +171,7 @@ export function EditLogForm({ initialData }: EditLogFormProps) {
           </p>
         )}
 
-        {initialData.error && (
-          <div className="rounded-md bg-red-950/60 p-4 text-red-200">
-            <h2 className="mb-2 font-bold">The cover spell failed</h2>
-            <p className="text-sm">{initialData.error}</p>
-          </div>
-        )}
+        {initialData.error && <CoverError message={initialData.error} />}
 
         <EventFields formData={formData} setFormData={setFormData} />
 

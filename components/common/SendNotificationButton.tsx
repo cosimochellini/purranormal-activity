@@ -99,28 +99,16 @@ function NotificationResult({ response, onClose }: NotificationResultProps) {
   )
 }
 
-/**
- * Telegram fan-out for one log. Gated on the secret, so the button opens a
- * modal that asks for it first and then shows the outcome in place.
- */
-export function SendNotificationButton({ logId }: SendNotificationButtonProps) {
+/** Sends the notification and keeps its outcome. */
+function useSendNotification(logId: number) {
   const sendNotification = useServerFn(notifyLog)
-  const [showModal, setShowModal] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
-  const [secret, setSecret] = useState('')
   const [secretError, setSecretError] = useState('')
   const [response, setResponse] = useState<TelegramIdResponse | null>(null)
 
   const { play: playMagicSound } = useSound('/sounds/magic.mp3', { volume: 0.6 })
 
-  const openModal = () => {
-    setResponse(null)
-    setSecretError('')
-    setShowModal(true)
-  }
-
-  const handleSend = async (e: FormEvent) => {
-    e.preventDefault()
+  const send = async (secret: string) => {
     setIsLoading(true)
     setSecretError('')
 
@@ -141,6 +129,31 @@ export function SendNotificationButton({ logId }: SendNotificationButtonProps) {
     } finally {
       setIsLoading(false)
     }
+  }
+
+  const clearSecretError = () => setSecretError('')
+
+  const reset = () => {
+    setResponse(null)
+    clearSecretError()
+  }
+
+  return { send, reset, clearSecretError, isLoading, secretError, response }
+}
+
+/**
+ * Telegram fan-out for one log. Gated on the secret, so the button opens a
+ * modal that asks for it first and then shows the outcome in place.
+ */
+export function SendNotificationButton({ logId }: SendNotificationButtonProps) {
+  const [showModal, setShowModal] = useState(false)
+  const { send, reset, clearSecretError, isLoading, secretError, response } =
+    useSendNotification(logId)
+  const [secret, setSecret] = useState('')
+
+  const openModal = () => {
+    reset()
+    setShowModal(true)
   }
 
   const title = !response
@@ -175,9 +188,12 @@ export function SendNotificationButton({ logId }: SendNotificationButtonProps) {
             isLoading={isLoading}
             onSecretChange={(value) => {
               setSecret(value)
-              setSecretError('')
+              clearSecretError()
             }}
-            onSubmit={handleSend}
+            onSubmit={(e) => {
+              e.preventDefault()
+              send(secret)
+            }}
           />
         ) : (
           <NotificationResult response={response} onClose={() => setShowModal(false)} />
