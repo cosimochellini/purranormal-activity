@@ -19,8 +19,7 @@ afterEach(() => {
   cleanup()
 })
 
-const submit = () =>
-  fireEvent.click(screen.getByRole('button', { name: /Record Supernatural Event/i }))
+const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
 
 describe('InitialSection — Bug #6 regression', () => {
   it('does not crash and does not call onNext when refineLog rejects', async () => {
@@ -34,10 +33,9 @@ describe('InitialSection — Bug #6 regression', () => {
       expect(refineLog).toHaveBeenCalled()
     })
 
-    // An error message should appear (modal text or inline). Wait for it.
-    await waitFor(() => {
-      expect(screen.getByText(/Unable to connect to the server/i)).toBeInTheDocument()
-    })
+    // The request error is announced inline and the button becomes the retry.
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Unable to connect to the server/i)
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
 
     // onNext is NOT called on rejection
     expect(onNext).not.toHaveBeenCalled()
@@ -57,10 +55,10 @@ describe('InitialSection — Bug #6 regression', () => {
       expect(refineLog).toHaveBeenCalled()
     })
 
-    // Modal should open and onNext should not be called
-    await waitFor(() => {
-      expect(screen.getByRole('dialog')).toBeInTheDocument()
-    })
+    // The server's reason is tied to the field; no dialog interrupts the flow.
+    const field = await screen.findByLabelText('What happened?')
+    await waitFor(() => expect(field).toHaveAccessibleDescription('Too short for refining'))
+    expect(screen.queryByRole('dialog')).toBeNull()
     expect(onNext).not.toHaveBeenCalled()
   })
 })

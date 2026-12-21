@@ -138,38 +138,38 @@
 
 #### TC-NEW-001: Access New Log Page
 
-| Field               | Value                                                                                                                         |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| **Priority**        | Critical                                                                                                                      |
-| **Prerequisites**   | None                                                                                                                          |
-| **Steps**           | 1. Navigate to `/new`                                                                                                         |
-| **Expected Result** | - Title "Record New Purranormal Activity" visible<br>- Form with description textarea<br>- Button "Record Supernatural Event" |
+| Field               | Value                                                                                                                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Priority**        | Critical                                                                                                                                                                                    |
+| **Prerequisites**   | None                                                                                                                                                                                        |
+| **Steps**           | 1. Navigate to `/new`                                                                                                                                                                       |
+| **Expected Result** | - Title "Record New Purranormal Activity" visible<br>- "Step 1 of 3 · Describe the mischief"<br>- A note that saving needs the Secret<br>- "What happened?" textarea<br>- Button "Continue" |
 
 #### TC-NEW-002: Submit Valid Description (Happy Path)
 
-| Field               | Value                                                                                                                                                                    |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Priority**        | Critical                                                                                                                                                                 |
-| **Prerequisites**   | None                                                                                                                                                                     |
-| **Steps**           | 1. Navigate to `/new`<br>2. Enter description: "The kitten levitated the food bowl while the chick watched in terror from its bed"<br>3. Tap "Record Supernatural Event" |
-| **Expected Result** | - Loading state visible<br>- Transition to "In-depth questions" section<br>- AI-generated questions visible                                                              |
+| Field               | Value                                                                                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Priority**        | Critical                                                                                                                                                |
+| **Prerequisites**   | None                                                                                                                                                    |
+| **Steps**           | 1. Navigate to `/new`<br>2. Enter description: "The kitten levitated the food bowl while the chick watched in terror from its bed"<br>3. Tap "Continue" |
+| **Expected Result** | - "Conjuring a few questions…" while waiting<br>- "Step 2 of 3 · A few questions", focus moves to that heading<br>- AI-generated questions visible      |
 
 #### TC-NEW-003: Answer Questions and Submit
 
-| Field               | Value                                                                                                                                                                |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Priority**        | Critical                                                                                                                                                             |
-| **Prerequisites**   | TC-NEW-002 completed                                                                                                                                                 |
-| **Steps**           | 1. Answer all questions by selecting options<br>2. Enter the correct secret<br>3. Tap "Save event"                                                                   |
-| **Expected Result** | - Loading during processing<br>- Transition to "Log saved!" screen<br>- Success image visible<br>- Magical sound played<br>- "Home" and "View log" buttons available |
+| Field               | Value                                                                                                                                                                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Priority**        | Critical                                                                                                                                                                                                                                   |
+| **Prerequisites**   | TC-NEW-002 completed                                                                                                                                                                                                                       |
+| **Steps**           | 1. Answer all questions by selecting options<br>2. Enter the correct secret<br>3. Tap "Save event"                                                                                                                                         |
+| **Expected Result** | - Loading during processing<br>- "Step 3 of 3 · Saved to the diary" with "Log saved!" and a note that the cover arrives in a few minutes<br>- Success image visible<br>- Magical sound played<br>- "Home" and "View log" buttons available |
 
 #### TC-NEW-004: Remove Question
 
 | Field               | Value                                                                       |
 | ------------------- | --------------------------------------------------------------------------- |
 | **Priority**        | Medium                                                                      |
-| **Prerequisites**   | Being in "In-depth questions" section                                       |
-| **Steps**           | 1. Tap the red X on a question                                              |
+| **Prerequisites**   | Being on step 2 ("A few questions")                                         |
+| **Steps**           | 1. Tap the X button on a question (screen reader: "Skip question: …")       |
 | **Expected Result** | - Question removed from list<br>- Form still valid with remaining questions |
 
 #### TC-NEW-005: "Other" Option
@@ -177,7 +177,7 @@
 | Field               | Value                                                                                                     |
 | ------------------- | --------------------------------------------------------------------------------------------------------- |
 | **Priority**        | Medium                                                                                                    |
-| **Prerequisites**   | Being in "In-depth questions" section                                                                     |
+| **Prerequisites**   | Being on step 2 ("A few questions")                                                                       |
 | **Steps**           | 1. Select "Other" for a question<br>2. Type custom text in the appearing area                             |
 | **Expected Result** | - Textarea appears under "Other" option<br>- Character counter visible<br>- 150 character limit respected |
 
@@ -186,7 +186,7 @@
 | Field               | Value                                                                   |
 | ------------------- | ----------------------------------------------------------------------- |
 | **Priority**        | Medium                                                                  |
-| **Prerequisites**   | Being in "In-depth questions" section                                   |
+| **Prerequisites**   | Being on step 2 ("A few questions")                                     |
 | **Steps**           | 1. Tap "Back"                                                           |
 | **Expected Result** | - Return to initial screen<br>- Original description preserved in field |
 
@@ -360,24 +360,24 @@
 | Field               | Value                                                                                                               |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | **Priority**        | Critical                                                                                                            |
-| **Steps**           | 1. Navigate to `/new`<br>2. Leave description empty<br>3. Tap "Record Supernatural Event"                           |
+| **Steps**           | 1. Navigate to `/new`<br>2. Leave description empty<br>3. Tap "Continue"                                            |
 | **Expected Result** | - Inline error message visible<br>- Form NOT submitted<br>- Message: "Please describe what mystical event occurred" |
 
 #### TC-EDGE-002: Description Too Short
 
-| Field               | Value                                                                               |
-| ------------------- | ----------------------------------------------------------------------------------- |
-| **Priority**        | High                                                                                |
-| **Steps**           | 1. Navigate to `/new`<br>2. Enter only spaces<br>3. Tap "Record Supernatural Event" |
-| **Expected Result** | - Validation error shown<br>- Form NOT submitted                                    |
+| Field               | Value                                                              |
+| ------------------- | ------------------------------------------------------------------ |
+| **Priority**        | High                                                               |
+| **Steps**           | 1. Navigate to `/new`<br>2. Enter only spaces<br>3. Tap "Continue" |
+| **Expected Result** | - Validation error shown<br>- Form NOT submitted                   |
 
 #### TC-EDGE-003: Description At Max Limit
 
-| Field               | Value                                                                                                                                                        |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Priority**        | Medium                                                                                                                                                       |
-| **Steps**           | 1. Navigate to `/new`<br>2. Enter 1000 characters, then one more<br>3. Watch the counter "X characters remaining"                                            |
-| **Expected Result** | - Counter turns orange below 500 remaining and shows 0 at the limit<br>- Past the limit the form shows a "1000 characters or less" error and does not submit |
+| Field               | Value                                                                                                             |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **Priority**        | Medium                                                                                                            |
+| **Steps**           | 1. Navigate to `/new`<br>2. Enter 1000 characters, then one more<br>3. Watch the counter "X characters left"      |
+| **Expected Result** | - Counter turns orange below 100 left and shows 0 at the limit<br>- The field accepts no character past the limit |
 
 #### TC-EDGE-004: Wrong Secret
 
@@ -409,7 +409,7 @@
 | ------------------- | ---------------------------------------------------------------------------------------------------- |
 | **Priority**        | High                                                                                                 |
 | **Steps**           | 1. Reach questions section<br>2. DO NOT answer some questions<br>3. Verify "Save event" button state |
-| **Expected Result** | - "Save event" button disabled<br>- All questions must be answered                                   |
+| **Expected Result** | - "Save event" button disabled<br>- Hint "Answer or skip every question to save." under it           |
 
 ### Network & Performance
 
@@ -423,11 +423,11 @@
 
 #### TC-EDGE-009: Disconnection During Submit
 
-| Field               | Value                                                                                                                                                                                                                   |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Priority**        | High                                                                                                                                                                                                                    |
-| **Steps**           | 1. Tap "Record Supernatural Event"<br>2. Disable network during loading                                                                                                                                                 |
-| **Expected Result** | - User-friendly error shown<br>- Message: "Unable to connect to the server..." (during "Save event" instead: "Unable to save the event. Please check your connection and try again.")<br>- "Try Again" option available |
+| Field               | Value                                                                                                                                                                                                                                                                              |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Priority**        | High                                                                                                                                                                                                                                                                               |
+| **Steps**           | 1. Tap "Continue"<br>2. Disable network during loading                                                                                                                                                                                                                             |
+| **Expected Result** | - User-friendly error shown<br>- Message: "Unable to connect to the server..." (during "Save event" instead: "Unable to save the event. Please check your connection and try again.")<br>- Error shown inline above the button (no dialog); on step 1 the button reads "Try again" |
 
 #### TC-EDGE-010: Double Tap Submit
 
