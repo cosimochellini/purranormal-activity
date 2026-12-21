@@ -16,17 +16,16 @@ item, delete it in the same PR; when you defer something, add it here.
 9. **Idempotency for writes other than image generation.** Image generation has the atomic claim + fence; a client retry of `submitLog` can insert the same event twice.
 10. **Schema drift.** The live Turso `log` table still has a `placeholder` column that `db/schema.ts` lacks, so `drizzle-kit push` stops on an interactive "was it renamed?" prompt for any new `log` column; answering wrong renames a production column. Until it is resolved, add `log` columns with an explicit `ALTER TABLE`. More broadly: no staging check or rollback plan for migrations.
 11. **Version bump on every `pnpm dev` / `pnpm generate`** (`npm version patch`) creates noise in `package.json`.
-12. **Large components.** `components/newLog/refinement.tsx` and `components/editLog/index.tsx` are worth splitting.
-13. **Responsive images.** Covers are plain `<img>`; no resizing/format negotiation compatible with Workers.
-14. **Content-Security-Policy.** Baseline security headers are set (`utils/http.ts`); CSP is deliberately not, yet.
-15. **Dependency automation + vulnerability scan in CI.** CI runs lint, typecheck and tests only.
-16. **Performance budgets** and regression monitoring for the Worker.
-17. **TypeScript project boundaries.** One `tsconfig.json` (plus `tsconfig.build.json` for CI) covers client, server and tests; separate projects would stop server-only types leaking into client code.
-18. **Legacy Cloudflare Pages project.** The old Pages project is still connected to the repo and its build fails on every commit; delete it or disconnect it.
-19. **Multi-environment strategy** (dev/staging/prod) when the project needs it.
-20. **Explore pagination.** `/explore` shows only the first 10 results: `listLogs` returns `hasMore`/`nextPage` but `ExploreResults` ignores them (home uses `InfiniteEvents`).
-21. **Queue alerting.** Nothing notices a growing backlog or dead-letter depth on `purranormal-image-jobs`.
-22. **Upload vs. generation race.** A manual `uploadCover` racing an in-flight generation for the same row can lose its cover: the fence refuses the stale generation's status write, but its R2 `put` to the same key has already happened. Narrow window, no data loss beyond the cover.
+12. **Responsive images.** Covers are plain `<img>`; no resizing/format negotiation compatible with Workers.
+13. **Content-Security-Policy.** Baseline security headers are set (`utils/http.ts`); CSP is deliberately not, yet.
+14. **Dependency automation + vulnerability scan in CI.** CI runs lint, typecheck and tests only.
+15. **Performance budgets** and regression monitoring for the Worker.
+16. **TypeScript project boundaries.** One `tsconfig.json` (plus `tsconfig.build.json` for CI) covers client, server and tests; separate projects would stop server-only types leaking into client code.
+17. **Legacy Cloudflare Pages project.** The old Pages project is still connected to the repo and its build fails on every commit; delete it or disconnect it.
+18. **Multi-environment strategy** (dev/staging/prod) when the project needs it.
+19. **Explore pagination.** `/explore` shows only the first 10 results: `listLogs` returns `hasMore`/`nextPage` but `ExploreResults` ignores them (home uses `InfiniteEvents`).
+20. **Queue alerting.** Nothing notices a growing backlog or dead-letter depth on `purranormal-image-jobs`.
+21. **Upload vs. generation race.** A manual `uploadCover` racing an in-flight generation for the same row can lose its cover: the fence refuses the stale generation's status write, but its R2 `put` to the same key has already happened. Narrow window, no data loss beyond the cover.
 
 ## Product and UX
 

@@ -10,29 +10,38 @@ const route = getRouteApi('/explore')
 
 const SEARCH_DEBOUNCE_MS = 400
 
-export function ExploreFilters() {
-  const filters = route.useSearch()
+const SORT_OPTIONS = [
+  { value: SortBy.Recent, label: 'Most Recent' },
+  { value: SortBy.Oldest, label: 'Oldest First' },
+  { value: SortBy.Title, label: 'Alphabetical' },
+]
+
+const TIME_RANGE_OPTIONS = [
+  { value: TimeRange.All, label: 'All Time' },
+  { value: TimeRange.Day, label: 'Past 24 Hours' },
+  { value: TimeRange.Week, label: 'Past Week' },
+  { value: TimeRange.Month, label: 'Past Month' },
+]
+
+/** The search box text: applied to the URL after a pause, and following it when it changes elsewhere. */
+function useSearchText() {
+  const { search } = route.useSearch()
   const navigate = route.useNavigate()
   // The box is local state so typing stays instant; the URL (and with it the
   // loader) follows once the user pauses.
-  const [searchText, setSearchText] = useState(filters.search)
+  const [searchText, setSearchText] = useState(search)
   // The search value this component last wrote to the URL. A URL change that
   // doesn't match it came from elsewhere (a nav link, back/forward) and wins.
-  const pushedSearch = useRef(filters.search)
+  const pushedSearch = useRef(search)
 
   useEffect(() => {
-    if (filters.search === pushedSearch.current) return
-    pushedSearch.current = filters.search
-    setSearchText(filters.search)
-  }, [filters.search])
-
-  // Any filter change starts over from the first page. `replace` keeps typing
-  // out of the history stack.
-  const setFilters = (patch: Partial<ExploreSearch>) =>
-    navigate({ search: (prev) => ({ ...prev, ...patch, page: 1 }), replace: true })
+    if (search === pushedSearch.current) return
+    pushedSearch.current = search
+    setSearchText(search)
+  }, [search])
 
   useEffect(() => {
-    if (searchText === filters.search) return
+    if (searchText === search) return
     const timer = setTimeout(() => {
       pushedSearch.current = searchText
       navigate({
@@ -41,7 +50,20 @@ export function ExploreFilters() {
       })
     }, SEARCH_DEBOUNCE_MS)
     return () => clearTimeout(timer)
-  }, [searchText, filters.search, navigate])
+  }, [searchText, search, navigate])
+
+  return [searchText, setSearchText] as const
+}
+
+export function ExploreFilters() {
+  const filters = route.useSearch()
+  const navigate = route.useNavigate()
+  const [searchText, setSearchText] = useSearchText()
+
+  // Any filter change starts over from the first page. `replace` keeps typing
+  // out of the history stack.
+  const setFilters = (patch: Partial<ExploreSearch>) =>
+    navigate({ search: (prev) => ({ ...prev, ...patch, page: 1 }), replace: true })
 
   return (
     <search
@@ -65,11 +87,7 @@ export function ExploreFilters() {
             label="Sort By"
             value={filters.sortBy}
             onChange={(e) => setFilters({ sortBy: e.target.value as SortBy })}
-            options={[
-              { value: SortBy.Recent, label: 'Most Recent' },
-              { value: SortBy.Oldest, label: 'Oldest First' },
-              { value: SortBy.Title, label: 'Alphabetical' },
-            ]}
+            options={SORT_OPTIONS}
           />
 
           <SpookySelect
@@ -77,12 +95,7 @@ export function ExploreFilters() {
             label="Time Range"
             value={filters.timeRange}
             onChange={(e) => setFilters({ timeRange: e.target.value as TimeRange })}
-            options={[
-              { value: TimeRange.All, label: 'All Time' },
-              { value: TimeRange.Day, label: 'Past 24 Hours' },
-              { value: TimeRange.Week, label: 'Past Week' },
-              { value: TimeRange.Month, label: 'Past Month' },
-            ]}
+            options={TIME_RANGE_OPTIONS}
           />
         </div>
 

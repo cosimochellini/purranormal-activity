@@ -8,6 +8,7 @@ import { EventImage } from '@/components/events/EventImage'
 import { ImageStatusPoller } from '@/components/image/ImageStatusPoller'
 import { CONTENT_LANG } from '@/constants'
 import { LogStatus } from '@/data/enum/logStatus'
+import type { LogWithCategories } from '@/db/schema'
 import { APP_URL } from '@/env/public'
 import { publicUrl } from '@/services/imageStore'
 import { getLogById } from '@/start/services/logs'
@@ -60,10 +61,46 @@ export const Route = createFileRoute('/$id/')({
   component: RouteComponent,
 })
 
+function EventStory({ log }: { log: LogWithCategories }) {
+  const { description, title, id } = log
+  const styles = transitions(id)
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm uppercase tracking-widest text-purple-200/90">Day {id * 2}</p>
+
+      <EventImage
+        width={600}
+        height={600}
+        priority
+        className="rounded-lg mx-auto w-full h-auto"
+        log={log}
+        style={styles.image}
+      />
+
+      <h1
+        lang={CONTENT_LANG}
+        className="font-magical text-3xl animate-magical-glow text-balance"
+        style={styles.title}
+      >
+        {title}
+      </h1>
+
+      <p
+        lang={CONTENT_LANG}
+        className="max-w-xl text-purple-200/90 leading-relaxed text-pretty whitespace-pre-line"
+        style={styles.description}
+      >
+        {description}
+      </p>
+    </div>
+  )
+}
+
 function RouteComponent() {
   const log = Route.useLoaderData()
 
-  const { description, title, id } = log
+  const { id } = log
   const styles = transitions(id)
 
   return (
@@ -78,34 +115,7 @@ function RouteComponent() {
             'space-y-8 rounded-2xl border border-page-edge bg-page shadow-page p-6 md:p-8',
           )}
         >
-          <div className="space-y-4">
-            <p className="text-sm uppercase tracking-widest text-purple-200/90">Day {id * 2}</p>
-
-            <EventImage
-              width={600}
-              height={600}
-              priority
-              className="rounded-lg mx-auto w-full h-auto"
-              log={log}
-              style={styles.image}
-            />
-
-            <h1
-              lang={CONTENT_LANG}
-              className="font-magical text-3xl animate-magical-glow text-balance"
-              style={styles.title}
-            >
-              {title}
-            </h1>
-
-            <p
-              lang={CONTENT_LANG}
-              className="max-w-xl text-purple-200/90 leading-relaxed text-pretty whitespace-pre-line"
-              style={styles.description}
-            >
-              {description}
-            </p>
-          </div>
+          <EventStory log={log} />
 
           <div className="space-y-2">
             <h2 className="font-magical text-xl">Paranormal Categories</h2>
