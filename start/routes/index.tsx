@@ -11,6 +11,7 @@ const HOME_TITLE = 'Paranormal Kitten Logger'
 const HOME_DESCRIPTION = 'Track the magical mishaps and spooky shenanigans of your enchanted kitten'
 
 export const Route = createFileRoute('/')({
+  loader: () => getRecentLogs(),
   head: () => ({
     meta: [
       { title: HOME_TITLE },
@@ -25,7 +26,6 @@ export const Route = createFileRoute('/')({
     ],
     links: [{ rel: 'canonical', href: `${APP_URL}/` }],
   }),
-  loader: () => getRecentLogs(),
   // `getRecentLogs` turns a DB failure into `[]`: never cache an empty list.
   headers: ({ loaderData, matches }) => pageCacheControl(!!loaderData?.length, matches),
   component: RouteComponent,

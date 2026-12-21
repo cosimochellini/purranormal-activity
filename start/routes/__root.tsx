@@ -6,6 +6,11 @@ import { getCategories } from '@/start/services/logs'
 import '@/start/globals.css'
 
 export const Route = createRootRoute({
+  // Categories are read by every page that shows a badge. They only change by
+  // hand in the DB; the 5-minute staleTime bounds how long a degraded `[]`
+  // (`getCategories` never throws) can stick in a client session.
+  loader: () => getCategories(),
+  staleTime: 5 * 60_000,
   head: () => ({
     meta: [
       {
@@ -30,11 +35,6 @@ export const Route = createRootRoute({
     ],
     links: [{ rel: 'icon', href: '/favicon.ico', sizes: 'any' }],
   }),
-  // Categories are read by every page that shows a badge. They only change by
-  // hand in the DB; the 5-minute staleTime bounds how long a degraded `[]`
-  // (`getCategories` never throws) can stick in a client session.
-  loader: () => getCategories(),
-  staleTime: 5 * 60_000,
   notFoundComponent: NotFoundPage,
   // The document lives in the shell, which renders even when a root-level
   // error replaces `component`: the error page still gets styles and hydrates.

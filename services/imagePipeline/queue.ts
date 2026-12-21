@@ -31,6 +31,7 @@ export const createQueueProducer = (getQueue: () => Queue<ImageJob>): QueuePort 
       // letting a large sweep silently fail.
       for (let i = 0; i < jobs.length; i += MAX_SEND_BATCH) {
         const chunk = jobs.slice(i, i + MAX_SEND_BATCH)
+        // react-doctor-disable-next-line async-await-in-loop -- stop at the first failed chunk
         await getQueue().sendBatch(chunk.map((body) => ({ body })))
       }
     } catch (error) {

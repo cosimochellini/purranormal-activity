@@ -1,7 +1,7 @@
 import { createLink, type LinkComponent } from '@tanstack/react-router'
 import cn from 'classnames'
 import type { ComponentProps } from 'react'
-import { type SpookyButtonVariant, spookyButtonClass } from './SpookyButton'
+import { type SpookyButtonVariant, spookyButtonClass } from './spookyButtonClass'
 
 function SpookyAnchor({ className, children, ...props }: ComponentProps<'a'>) {
   return (

@@ -1,5 +1,5 @@
 import { useRouter } from '@tanstack/react-router'
-import { useEffect, useRef } from 'react'
+import { useEffect, useEffectEvent, useRef } from 'react'
 import { UI_CONFIG } from '@/constants'
 import { LogStatus } from '@/data/enum/logStatus'
 import type { LogWithCategories } from '@/db/schema'
@@ -32,15 +32,17 @@ const delayFor = (attempt: number): number => {
  */
 export function ImageStatusPoller({ log }: ImageStatusPollerProps) {
   const router = useRouter()
-  // Held in a ref, not a dependency: a router whose identity changed would
-  // restart the effect and hand the poll budget back, which is the difference
-  // between a bounded watch and an endless one.
-  const routerRef = useRef(router)
-  routerRef.current = router
-
   const attempts = useRef(0)
   const { id, status } = log
 
+  // An effect event, not a dependency: a router whose identity changed would
+  // restart the effect and hand the poll budget back, which is the difference
+  // between a bounded watch and an endless one.
+  const refreshLog = useEffectEvent((logId: number) =>
+    router.invalidate({ filter: (match) => matchesTags(match, [`log:${logId}`]) }),
+  )
+
+  // react-doctor-disable-next-line effect-needs-cleanup -- the cleanup below owns `timer`, which `schedule` reassigns
   useEffect(() => {
     // Reset the budget whenever the watched row or its status actually changes:
     // a different log, or the same log put back into `Created` by an edit or an
@@ -58,8 +60,7 @@ export function ImageStatusPoller({ log }: ImageStatusPollerProps) {
       timer = setTimeout(
         () => {
           attempts.current += 1
-          routerRef.current
-            .invalidate({ filter: (match) => matchesTags(match, [`log:${id}`]) })
+          refreshLog(id)
             .catch((error) => logger.error('Failed to poll image status:', error))
             // Keep polling even if one invalidation rejects — a transient loader
             // failure should not end the watch.
@@ -73,7 +74,7 @@ export function ImageStatusPoller({ log }: ImageStatusPollerProps) {
 
     return () => {
       cancelled = true
-      if (timer) clearTimeout(timer)
+      clearTimeout(timer)
     }
     // Primitive deps ONLY. Every successful `invalidate` produces a fresh
     // loaderData object, so depending on `log` would tear the timer down and

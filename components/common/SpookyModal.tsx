@@ -32,6 +32,7 @@ export function SpookyModal({
   if (!open) return null
 
   return (
+    // react-doctor-disable-next-line no-noninteractive-element-interactions -- backdrop click only duplicates Escape and the Close button
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}

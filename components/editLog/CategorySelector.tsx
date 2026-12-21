@@ -15,6 +15,8 @@ const rootRoute = getRouteApi('__root__')
 export function CategorySelector({ selected, onChange, styles, iconsOnly }: CategorySelectorProps) {
   const categories = rootRoute.useLoaderData()
 
+  const selectedIds = new Set(selected)
+
   const toggleCategory = (categoryId: number) => {
     const newCategories = selected.includes(categoryId)
       ? selected.filter((c) => c !== categoryId)
@@ -33,7 +35,7 @@ export function CategorySelector({ selected, onChange, styles, iconsOnly }: Cate
             <CategoryComponent
               key={category}
               category={category}
-              selected={selected.includes(category)}
+              selected={selectedIds.has(category)}
               onClick={() => toggleCategory(category)}
               iconOnly={iconsOnly}
             />

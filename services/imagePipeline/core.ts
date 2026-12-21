@@ -417,6 +417,7 @@ export const createImagePipeline = (deps: PipelineDeps): ImagePipeline => {
 
     let abandoned = 0
     for (const row of exhausted) {
+      // react-doctor-disable-next-line async-await-in-loop -- a handful of rows per cron tick, no need to burst the DB
       const report = await abandon(
         row.id,
         `Image generation gave up after ${MAX_ATTEMPTS} attempts`,
