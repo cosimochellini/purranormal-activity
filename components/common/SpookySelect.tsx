@@ -60,10 +60,6 @@ export function SpookySelect<T extends string>({
         <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4">
           <div className="h-4 w-4 border-r-2 border-b-2 border-purple-300/50 transform rotate-45 translate-y-[-2px]" />
         </div>
-
-        {/* Sparkle effects */}
-        <div className="absolute -top-2 right-1/4 h-1 w-1 animate-sparkle rounded-full bg-purple-300/80 blur-[1px]" />
-        <div className="absolute -bottom-1 left-1/3 h-1 w-1 animate-sparkle delay-300 rounded-full bg-purple-300/80 blur-[1px]" />
       </div>
       {error && (
         <p id={errorId} className="text-sm text-red-300">

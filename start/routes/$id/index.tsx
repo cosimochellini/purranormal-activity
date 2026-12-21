@@ -100,7 +100,7 @@ function RouteComponent() {
 
             <p
               lang={CONTENT_LANG}
-              className="max-w-[65ch] text-purple-200/90 leading-relaxed text-pretty"
+              className="max-w-xl text-purple-200/90 leading-relaxed text-pretty"
               style={styles.description}
             >
               {description}

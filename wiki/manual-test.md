@@ -71,12 +71,12 @@
 
 #### TC-EXPL-001: Explore Load
 
-| Field               | Value                                                                                                                                          |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Priority**        | Critical                                                                                                                                       |
-| **Prerequisites**   | None                                                                                                                                           |
-| **Steps**           | 1. Navigate to `/explore`                                                                                                                      |
-| **Expected Result** | - Title "Paranormal Archives" visible<br>- Filters loaded (Search, Sort By, Time Range)<br>- Category selector present<br>- Event list visible |
+| Field               | Value                                                                                                                                                                                                                                                                         |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Priority**        | Critical                                                                                                                                                                                                                                                                      |
+| **Prerequisites**   | None                                                                                                                                                                                                                                                                          |
+| **Steps**           | 1. Navigate to `/explore`                                                                                                                                                                                                                                                     |
+| **Expected Result** | - Title "Paranormal Archives" visible<br>- Filters loaded (Search, Sort By, Time Range)<br>- Category selector present<br>- "Sightings" heading with a count ("N sightings found.", or "Showing the first 10. Narrow the search to find the others.")<br>- Event list visible |
 
 #### TC-EXPL-002: Search by Text
 
@@ -107,12 +107,12 @@
 
 #### TC-EXPL-005: Category Filter
 
-| Field               | Value                                                                                        |
-| ------------------- | -------------------------------------------------------------------------------------------- |
-| **Priority**        | High                                                                                         |
-| **Prerequisites**   | Events with different categories                                                             |
-| **Steps**           | 1. Navigate to `/explore`<br>2. Tap on a category icon in the selector                       |
-| **Expected Result** | - Category highlighted as selected<br>- List filtered to show only events with that category |
+| Field               | Value                                                                                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Priority**        | High                                                                                                                                       |
+| **Prerequisites**   | Events with different categories                                                                                                           |
+| **Steps**           | 1. Navigate to `/explore`<br>2. Tap on a category icon in the selector                                                                     |
+| **Expected Result** | - Category highlighted as selected (screen reader: the category name, "pressed")<br>- List filtered to show only events with that category |
 
 #### TC-EXPL-006: Filter Combination
 
@@ -125,12 +125,12 @@
 
 #### TC-EXPL-007: No Results
 
-| Field               | Value                                                                          |
-| ------------------- | ------------------------------------------------------------------------------ |
-| **Priority**        | Medium                                                                         |
-| **Prerequisites**   | None                                                                           |
-| **Steps**           | 1. Navigate to `/explore`<br>2. Search "zzzzzzzzz123456789"                    |
-| **Expected Result** | - Message "No Mystical Mischief Found"<br>- Graceful UI, not a technical error |
+| Field               | Value                                                                                                           |
+| ------------------- | --------------------------------------------------------------------------------------------------------------- |
+| **Priority**        | Medium                                                                                                          |
+| **Prerequisites**   | None                                                                                                            |
+| **Steps**           | 1. Navigate to `/explore`<br>2. Search "zzzzzzzzz123456789"                                                     |
+| **Expected Result** | - Message "No Mystical Mischief Found" with a hint to widen the filters<br>- Graceful UI, not a technical error |
 
 ---
 

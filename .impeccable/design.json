@@ -63,6 +63,21 @@
           "#d2a6ea",
           "#ecd6f6"
         ]
+      },
+      "spell-end": {
+        "role": "primary",
+        "displayName": "Spell Gradient (end)",
+        "canonical": "#6a1b9a",
+        "tonalRamp": [
+          "#1f0830",
+          "#33104d",
+          "#4a166f",
+          "#6a1b9a",
+          "#8a3fb8",
+          "#a96bcd",
+          "#c99ce0",
+          "#e8d3f1"
+        ]
       }
     },
     "typographyMeta": {
