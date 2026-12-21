@@ -22,8 +22,11 @@ export const CHARACTER_LIMITS = {
   GENERATED_TITLE: 60,
   /** Maximum characters for generated descriptions */
   GENERATED_DESCRIPTION: 550,
-  /** Maximum characters for image prompts */
-  IMAGE_PROMPT: 200,
+  /**
+   * Maximum WORDS (not characters) for AI-written image prompts: ~750 chars,
+   * under the edit form's 1000-char cap on `imageDescription`
+   */
+  IMAGE_PROMPT_WORDS: 120,
   /** Maximum characters for telegram description */
   TELEGRAM_DESCRIPTION: 500,
   /** Maximum characters for telegram link text */

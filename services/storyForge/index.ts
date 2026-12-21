@@ -1,3 +1,5 @@
+import { z } from 'zod'
+import { ARRAY_LIMITS } from '@/constants'
 import { type ImageStyle, randomImageStyle } from '@/data/enum/imageStyle'
 import type { LogWithCategories } from '@/db/schema'
 import { logger } from '@/utils/logger'
@@ -49,35 +51,25 @@ const errorMessage = (err: unknown): string => {
 const stripHtmlFences = (message: string) =>
   message.replace(/^```html\s*/, '').replace(/\s*```$/, '')
 
-const isStringArray = (value: unknown): value is string[] =>
-  Array.isArray(value) && value.every((entry) => typeof entry === 'string')
+// Length limits live in the prompt, not in `.max()`: a title one character
+// over the limit is still a good title, not a failed submit.
+const questionsSchema = z.object({
+  questions: z.array(
+    z.object({
+      question: z.string(),
+      availableAnswers: z.array(z.string()),
+    }),
+  ),
+})
 
-const isQuestionSpec = (value: unknown): value is QuestionSpec => {
-  if (typeof value !== 'object' || value === null) return false
-  const v = value as Record<string, unknown>
-  return typeof v.question === 'string' && isStringArray(v.availableAnswers)
-}
+const logDetailsSchema = z.object({
+  title: z.string(),
+  description: z.string(),
+  categories: z.array(z.object({ id: z.number(), name: z.string() })),
+  imageDescription: z.string(),
+})
 
-const isLogDetailsCategory = (value: unknown): value is LogDetailsCategory => {
-  if (typeof value !== 'object' || value === null) return false
-  const v = value as Record<string, unknown>
-  return typeof v.id === 'number' && typeof v.name === 'string'
-}
-
-const nonEmptyString = (value: unknown): value is string =>
-  typeof value === 'string' && value.length > 0
-
-const isLogDetails = (value: unknown): value is LogDetails => {
-  if (typeof value !== 'object' || value === null) return false
-  const v = value as Record<string, unknown>
-  return (
-    nonEmptyString(v.title) &&
-    nonEmptyString(v.description) &&
-    nonEmptyString(v.imageDescription) &&
-    Array.isArray(v.categories) &&
-    v.categories.every(isLogDetailsCategory)
-  )
-}
+const NO_OBJECT = 'Model returned no object matching the schema'
 
 export function createStoryForge(overrides: Partial<Deps> = {}): StoryForge {
   const deps: Deps = {
@@ -87,33 +79,27 @@ export function createStoryForge(overrides: Partial<Deps> = {}): StoryForge {
   }
 
   async function questions(description: string): Promise<AIResult<QuestionSpec[]>> {
-    const prompt = CREATE_QUESTIONS_PROMPT(description)
-
-    let raw: string
+    let output: z.infer<typeof questionsSchema> | null
     try {
-      raw = await deps.llm.text({ model: QUESTIONS_MODEL, prompt })
+      output = await deps.llm.object({
+        model: QUESTIONS_MODEL,
+        ...CREATE_QUESTIONS_PROMPT(description),
+        schema: questionsSchema,
+      })
     } catch (error) {
       logger.error('storyForge.questions: model call failed', error)
       return { ok: false, error: 'model', message: errorMessage(error) }
     }
 
-    let parsed: unknown
-    try {
-      parsed = JSON.parse(raw || '[]')
-    } catch (error) {
-      logger.error('storyForge.questions: parse failed', error)
-      return { ok: false, error: 'parse', message: errorMessage(error) }
-    }
+    if (!output) return { ok: false, error: 'parse', message: NO_OBJECT }
 
-    if (!Array.isArray(parsed) || !parsed.every(isQuestionSpec)) {
-      return {
-        ok: false,
-        error: 'validation',
-        message: 'Expected QuestionSpec[]',
-      }
+    return {
+      ok: true,
+      value: output.questions.slice(0, ARRAY_LIMITS.MAX_QUESTIONS).map((q) => ({
+        question: q.question,
+        availableAnswers: q.availableAnswers.slice(0, ARRAY_LIMITS.MAX_ANSWERS),
+      })),
     }
-
-    return { ok: true, value: parsed }
   }
 
   async function logDetails(description: string, answers: Answer[]): Promise<AIResult<LogDetails>> {
@@ -125,48 +111,43 @@ export function createStoryForge(overrides: Partial<Deps> = {}): StoryForge {
       return { ok: false, error: 'model', message: errorMessage(error) }
     }
 
-    const currentStyle = deps.randomStyle()
-    const prompt = GENERATE_LOG_DETAILS_PROMPT({
-      description,
-      answers,
-      categories: categories.map((c) => ({ id: c.id, name: c.name })),
-      currentStyle,
-    })
-
-    let raw: string
+    let output: z.infer<typeof logDetailsSchema> | null
     try {
-      raw = await deps.llm.text({ model: LOG_DETAILS_MODEL, prompt })
+      output = await deps.llm.object({
+        model: LOG_DETAILS_MODEL,
+        ...GENERATE_LOG_DETAILS_PROMPT({
+          description,
+          answers,
+          categories: categories.map((c) => ({ id: c.id, name: c.name })),
+          currentStyle: deps.randomStyle(),
+        }),
+        schema: logDetailsSchema,
+      })
     } catch (error) {
       logger.error('storyForge.logDetails: model call failed', error)
       return { ok: false, error: 'model', message: errorMessage(error) }
     }
 
-    let parsed: unknown
-    try {
-      parsed = JSON.parse(raw || '{}')
-    } catch (error) {
-      logger.error('storyForge.logDetails: parse failed', error)
-      return { ok: false, error: 'parse', message: errorMessage(error) }
+    if (!output) return { ok: false, error: 'parse', message: NO_OBJECT }
+
+    // Blank strings would corrupt the row: reject them as unusable output.
+    if (!output.title.trim() || !output.description.trim() || !output.imageDescription.trim()) {
+      return { ok: false, error: 'validation', message: 'Expected non-empty LogDetails fields' }
     }
 
-    if (!isLogDetails(parsed)) {
-      return {
-        ok: false,
-        error: 'validation',
-        message: 'Expected LogDetails shape',
-      }
+    return {
+      ok: true,
+      value: { ...output, categories: output.categories.slice(0, ARRAY_LIMITS.MAX_CATEGORIES) },
     }
-
-    return { ok: true, value: parsed }
   }
 
   async function imagePrompt(description: string): Promise<AIResult<string>> {
-    const imageStyle = deps.randomStyle()
-    const prompt = GENERATE_IMAGE_PROMPT({ description, imageStyle })
-
     let raw: string
     try {
-      raw = await deps.llm.text({ model: IMAGE_PROMPT_MODEL, prompt })
+      raw = await deps.llm.text({
+        model: IMAGE_PROMPT_MODEL,
+        ...GENERATE_IMAGE_PROMPT({ description, imageStyle: deps.randomStyle() }),
+      })
     } catch (error) {
       logger.error('storyForge.imagePrompt: model call failed', error)
       return { ok: false, error: 'model', message: errorMessage(error) }
@@ -182,11 +163,9 @@ export function createStoryForge(overrides: Partial<Deps> = {}): StoryForge {
   }
 
   async function telegramMessage(log: LogWithCategories): Promise<AIResult<string>> {
-    const prompt = GENERATE_TELEGRAM_PROMPT({ log })
-
     let raw: string
     try {
-      raw = await deps.llm.text({ model: TELEGRAM_MODEL, prompt })
+      raw = await deps.llm.text({ model: TELEGRAM_MODEL, ...GENERATE_TELEGRAM_PROMPT({ log }) })
     } catch (error) {
       logger.error('storyForge.telegramMessage: model call failed', error)
       return { ok: false, error: 'model', message: errorMessage(error) }

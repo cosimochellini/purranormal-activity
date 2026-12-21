@@ -109,6 +109,10 @@ categories, image description), `imagePrompt`, `telegramMessage`, plus a
 cached `categories` reader. Every call except `categories` returns an `AIResult` — `ok` with a
 value, or an `AIError` of `parse`, `model` or `validation`. Only `validation`
 is deterministic enough for the pipeline to give up without retrying.
+`questions` and `logDetails` ask the model for a structured output (zod schema
+through `Output.object`), so `parse` means it returned no matching object; every
+prompt in `prompts.ts` is split into `instructions` (the rules, plus per-call values
+such as the image style or log id) and a `prompt` that carries only the user's data.
 
 ## server functions
 
