@@ -330,10 +330,10 @@
 
 ### TC-UX-003: Loading States
 
-| Field        | Value                                                                                                    |
-| ------------ | -------------------------------------------------------------------------------------------------------- |
-| **Priority** | High                                                                                                     |
-| **Verify**   | - Skeleton loaders during loads<br>- Spinner or indicator during submit<br>- No "flash" of empty content |
+| Field        | Value                                                                                                                                                                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Priority** | High                                                                                                                                                                                                                                                                     |
+| **Verify**   | - Skeleton loaders during loads<br>- Spinner or indicator during submit; full-page waits show "Summoning the spirits…"<br>- No "flash" of empty content<br>- Screen reader: infinite scroll announces "Loading more sightings…" and, at the end, "All sightings loaded." |
 
 ### TC-UX-004: Visual Theme
 
