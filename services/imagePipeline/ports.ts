@@ -154,7 +154,7 @@ export interface LogRepositoryPort {
  * Loud-alert port for the catastrophic `failed-write-also-failed` branch:
  * the row cannot be marked Error because the secondary write also threw,
  * so a human needs to be paged. `telegramEscalator` (prod) fans out via the
- * bot; tests inject `createRecordingEscalator` (`tests/fakes/imagePipeline.ts`).
+ * bot; tests read `createTestPipeline().escalator` (`tests/fakes/imagePipeline.ts`).
  */
 export interface EscalatorPort {
   alert(failure: { logId: number; message: string; writeError: string }): Promise<void>
