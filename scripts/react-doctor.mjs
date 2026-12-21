@@ -7,6 +7,10 @@ import { diagnose } from 'react-doctor/api'
 
 const MIN_SCORE = 90
 
+// React Doctor looks up the local user's permission on the repo through `gh`
+// and sends it along. A token that cannot work keeps that out of the request.
+process.env.GH_TOKEN = 'unused'
+
 const { projects } = await diagnose({
   projects: [
     {
@@ -22,8 +26,17 @@ if (!project?.ok) throw project?.error ?? new Error('React Doctor scanned no pro
 for (const { severity, filePath, line, rule, message } of project.diagnostics) {
   console.log(`${severity} ${filePath}:${line} ${rule}\n  ${message}`)
 }
-for (const check of project.skippedChecks) console.log(`incomplete check: ${check}`)
+
+// The score is computed even when some files or rules could not be linted, and
+// those partial failures only show up in the reasons.
+const incomplete = { ...project.skippedCheckReasons }
+for (const check of project.skippedChecks) incomplete[check] ??= 'skipped'
+for (const [check, reason] of Object.entries(incomplete)) {
+  console.log(`incomplete check ${check}: ${reason}`)
+}
 
 const score = project.score?.score ?? null
 console.log(`React Doctor score: ${score ?? 'unavailable'} (minimum ${MIN_SCORE})`)
-if (score === null || score < MIN_SCORE || project.skippedChecks.length > 0) process.exitCode = 1
+if (score === null || score < MIN_SCORE || Object.keys(incomplete).length > 0) {
+  process.exitCode = 1
+}
