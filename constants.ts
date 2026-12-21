@@ -20,8 +20,9 @@ export const CHARACTER_LIMITS = {
   ANSWER: 120,
   /** Maximum characters for generated titles */
   GENERATED_TITLE: 60,
-  /** Maximum characters for generated descriptions */
-  GENERATED_DESCRIPTION: 550,
+  /** Target range (characters) for generated descriptions; max stays under the edit form's 1100 */
+  GENERATED_DESCRIPTION_MIN: 700,
+  GENERATED_DESCRIPTION: 950,
   /**
    * Maximum WORDS (not characters) for AI-written image prompts: ~750 chars,
    * under the edit form's 1000-char cap on `imageDescription`

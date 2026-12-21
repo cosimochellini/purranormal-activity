@@ -467,12 +467,12 @@ describe('prompt snapshots', () => {
 
       title: titolo da giornale scandalistico del paranormale, massimo 60 caratteri. Un verbo d'azione e un dettaglio concreto dell'evento. Esempio di tono: "Micio fa levitare il divano: pulcino sotto shock".
 
-      description: il rapporto, massimo 550 caratteri, in questo ordine:
+      description: il rapporto, tra 700 e 950 caratteri, in questo ordine:
       1. cosa voleva fare la micio;
       2. cosa è successo davvero (l'incidente magico);
       3. la reazione del pulcino;
       4. la situazione attuale, chiusa da una nota secca dell'investigatore.
-      Includi almeno un dettaglio concreto preso dalla descrizione originale. Evita i cliché ("C'era una volta", "In una notte buia e tempestosa") e le raffiche di punti esclamativi.
+      Dedica a ogni punto almeno due frasi: usa i dettagli della descrizione e delle risposte (luoghi, oggetti, gesti, battute) per far vedere la scena, senza inventare eventi. Includi almeno un dettaglio concreto preso dalla descrizione originale. Evita i cliché ("C'era una volta", "In una notte buia e tempestosa") e le raffiche di punti esclamativi.
 
       categories: da 1 a 4 categorie, scelte solo tra quelle del tag <categorie>, con id e name esattamente come sono scritti lì.
 
