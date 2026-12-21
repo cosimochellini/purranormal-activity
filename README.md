@@ -219,7 +219,7 @@ minute from one IP they answer `429`.
 | `pnpm react-doctor`  | [React Doctor](https://www.react.doctor) score ≥ 90 (calls its score API)     |
 | `pnpm test`          | run the Vitest suite                                                          |
 | `pnpm test:watch`    | Vitest in watch mode                                                          |
-| `pnpm test:coverage` | run the suite with coverage thresholds (what CI runs)                         |
+| `pnpm test:coverage` | run the suite with coverage thresholds (as CI does)                           |
 | `pnpm generate`      | bump the patch version, then `drizzle-kit push`                               |
 | `pnpm increase`      | bump the patch version (`npm version patch`, no git tag)                      |
 
@@ -286,7 +286,7 @@ See [`wiki/manual-test.md`](./wiki/manual-test.md).
 
 ## Contributing
 
-CI runs lint, typecheck and tests with coverage on PRs to `main`. Docs are living
+CI runs lint, typecheck, tests with coverage, Fallow and React Doctor on PRs to `main`. Docs are living
 documents: update them in the same PR as the code — the map of what to update
 lives in [`AGENTS.md`](./AGENTS.md#keeping-docs-alive), and
 `tests/docs/livingDocs.test.ts` fails when docs name (in inline code) paths, source file

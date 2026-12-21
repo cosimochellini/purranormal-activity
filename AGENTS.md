@@ -32,17 +32,17 @@ Exact versions live in `package.json`; `.nvmrc` pins Node and `packageManager` p
 
 ## Quality gates
 
-CI (`.github/workflows/lint.yml`) runs three jobs on PRs to `main` and pushes to `main`: `pnpm lint`, `pnpm typecheck`
-and `pnpm test:coverage` (50% line/branch/function/statement thresholds in
-`vitest.config.ts`). Run the same three plus `pnpm build` before opening a PR. `pnpm dev` and
+CI (`.github/workflows/lint.yml`) runs five jobs on PRs to `main` and pushes to `main`: `pnpm lint`, `pnpm typecheck`,
+`pnpm test:coverage` (50% line/branch/function/statement thresholds in `vitest.config.ts`), `pnpm fallow` and
+`pnpm react-doctor`. Run the same five plus `pnpm build` before opening a PR. `pnpm dev` and
 `pnpm generate` bump the patch version in `package.json` first; leave that bump out of
 unrelated commits.
 
-Two more checks run locally with a minimum score of 90, and are not in CI yet: `pnpm fallow` (dead code,
-complexity, duplication; config in `.fallowrc.json`) and `pnpm react-doctor` (`scripts/react-doctor.mjs`).
-React Doctor's score comes from its API, which receives the repo name, commit SHA, basic project metadata and the
-diagnostics (file paths included, no source files); with the API unreachable the check fails. Run the script, not
-the `react-doctor` binary, which also reports to Sentry, Axiom and Socket.dev. Fix a finding rather than turning its rule off; when the code is
+The last two need a score of at least 90: `pnpm fallow` (dead code, function size, coupling, plus at most 10%
+duplication; config in `.fallowrc.json`) and `pnpm react-doctor` (`scripts/react-doctor.mjs`). React Doctor's score
+comes from its API, which receives the repo name, commit SHA, basic project metadata and the diagnostics (file paths
+included, no source files); with the API unreachable the check fails. Run the script, not the `react-doctor` binary,
+which also reports to Sentry, Axiom and Socket.dev. Fix a finding rather than turning its rule off; when the code is
 right, suppress that one line and say why.
 
 UI work goes through the project-scoped [Impeccable](https://impeccable.style) skill in `.claude/skills/impeccable`:
