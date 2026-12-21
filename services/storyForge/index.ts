@@ -66,6 +66,118 @@ const logDetailsSchema = z.object({
 
 const NO_OBJECT = 'Model returned no object matching the schema'
 
+async function questions(deps: Deps, description: string): Promise<AIResult<QuestionSpec[]>> {
+  let output: z.infer<typeof questionsSchema> | null
+  try {
+    output = await deps.llm.object({
+      model: QUESTIONS_MODEL,
+      ...CREATE_QUESTIONS_PROMPT(description),
+      schema: questionsSchema,
+    })
+  } catch (error) {
+    logger.error('storyForge.questions: model call failed', error)
+    return { ok: false, error: 'model', message: errorMessage(error) }
+  }
+
+  if (!output) return { ok: false, error: 'parse', message: NO_OBJECT }
+
+  return {
+    ok: true,
+    value: output.questions.slice(0, ARRAY_LIMITS.MAX_QUESTIONS).map((q) => ({
+      question: q.question,
+      availableAnswers: q.availableAnswers.slice(0, ARRAY_LIMITS.MAX_ANSWERS),
+    })),
+  }
+}
+
+async function logDetails(
+  deps: Deps,
+  description: string,
+  answers: Answer[],
+): Promise<AIResult<LogDetails>> {
+  let categories: Awaited<ReturnType<typeof deps.categories.all>>
+  try {
+    categories = await deps.categories.all()
+  } catch (error) {
+    logger.error('storyForge.logDetails: categories fetch failed', error)
+    return { ok: false, error: 'model', message: errorMessage(error) }
+  }
+
+  let output: z.infer<typeof logDetailsSchema> | null
+  try {
+    output = await deps.llm.object({
+      model: LOG_DETAILS_MODEL,
+      ...GENERATE_LOG_DETAILS_PROMPT({
+        description,
+        answers,
+        categories: categories.map((c) => ({ id: c.id, name: c.name })),
+        currentStyle: deps.randomStyle(),
+      }),
+      schema: logDetailsSchema,
+    })
+  } catch (error) {
+    logger.error('storyForge.logDetails: model call failed', error)
+    return { ok: false, error: 'model', message: errorMessage(error) }
+  }
+
+  if (!output) return { ok: false, error: 'parse', message: NO_OBJECT }
+
+  // Blank strings would corrupt the row: reject them as unusable output.
+  if (!output.title.trim() || !output.description.trim() || !output.imageDescription.trim()) {
+    return { ok: false, error: 'validation', message: 'Expected non-empty LogDetails fields' }
+  }
+
+  return {
+    ok: true,
+    value: { ...output, categories: output.categories.slice(0, ARRAY_LIMITS.MAX_CATEGORIES) },
+  }
+}
+
+async function imagePrompt(deps: Deps, description: string): Promise<AIResult<string>> {
+  let raw: string
+  try {
+    raw = await deps.llm.text({
+      model: IMAGE_PROMPT_MODEL,
+      ...GENERATE_IMAGE_PROMPT({ description, imageStyle: deps.randomStyle() }),
+    })
+  } catch (error) {
+    logger.error('storyForge.imagePrompt: model call failed', error)
+    return { ok: false, error: 'model', message: errorMessage(error) }
+  }
+
+  // Reject whitespace-only responses too — DALL-E would otherwise be
+  // invoked with a useless prompt downstream in services/imagePipeline.ts.
+  if (!raw.trim()) {
+    return { ok: false, error: 'validation', message: 'Empty image prompt' }
+  }
+
+  return { ok: true, value: raw }
+}
+
+async function telegramMessage(deps: Deps, log: LogWithCategories): Promise<AIResult<string>> {
+  let raw: string
+  try {
+    raw = await deps.llm.text({ model: TELEGRAM_MODEL, ...GENERATE_TELEGRAM_PROMPT({ log }) })
+  } catch (error) {
+    logger.error('storyForge.telegramMessage: model call failed', error)
+    return { ok: false, error: 'model', message: errorMessage(error) }
+  }
+
+  const stripped = stripHtmlFences(raw)
+  // After fence-stripping, a whitespace-only payload would still be sent
+  // to Telegram and rendered literally — treat it as a validation error.
+  if (!stripped.trim()) {
+    return { ok: false, error: 'validation', message: 'Empty telegram message' }
+  }
+
+  return { ok: true, value: stripped }
+}
+
+async function categories(deps: Deps): Promise<LogDetailsCategory[]> {
+  const rows = await deps.categories.all()
+  return rows.map((row) => ({ id: row.id, name: row.name }))
+}
+
 export function createStoryForge(overrides: Partial<Deps> = {}): StoryForge {
   const deps: Deps = {
     categories: overrides.categories ?? createDefaultCategories(),
@@ -73,120 +185,12 @@ export function createStoryForge(overrides: Partial<Deps> = {}): StoryForge {
     randomStyle: overrides.randomStyle ?? (randomImageStyle as () => ImageStyle),
   }
 
-  async function questions(description: string): Promise<AIResult<QuestionSpec[]>> {
-    let output: z.infer<typeof questionsSchema> | null
-    try {
-      output = await deps.llm.object({
-        model: QUESTIONS_MODEL,
-        ...CREATE_QUESTIONS_PROMPT(description),
-        schema: questionsSchema,
-      })
-    } catch (error) {
-      logger.error('storyForge.questions: model call failed', error)
-      return { ok: false, error: 'model', message: errorMessage(error) }
-    }
-
-    if (!output) return { ok: false, error: 'parse', message: NO_OBJECT }
-
-    return {
-      ok: true,
-      value: output.questions.slice(0, ARRAY_LIMITS.MAX_QUESTIONS).map((q) => ({
-        question: q.question,
-        availableAnswers: q.availableAnswers.slice(0, ARRAY_LIMITS.MAX_ANSWERS),
-      })),
-    }
-  }
-
-  async function logDetails(description: string, answers: Answer[]): Promise<AIResult<LogDetails>> {
-    let categories: Awaited<ReturnType<typeof deps.categories.all>>
-    try {
-      categories = await deps.categories.all()
-    } catch (error) {
-      logger.error('storyForge.logDetails: categories fetch failed', error)
-      return { ok: false, error: 'model', message: errorMessage(error) }
-    }
-
-    let output: z.infer<typeof logDetailsSchema> | null
-    try {
-      output = await deps.llm.object({
-        model: LOG_DETAILS_MODEL,
-        ...GENERATE_LOG_DETAILS_PROMPT({
-          description,
-          answers,
-          categories: categories.map((c) => ({ id: c.id, name: c.name })),
-          currentStyle: deps.randomStyle(),
-        }),
-        schema: logDetailsSchema,
-      })
-    } catch (error) {
-      logger.error('storyForge.logDetails: model call failed', error)
-      return { ok: false, error: 'model', message: errorMessage(error) }
-    }
-
-    if (!output) return { ok: false, error: 'parse', message: NO_OBJECT }
-
-    // Blank strings would corrupt the row: reject them as unusable output.
-    if (!output.title.trim() || !output.description.trim() || !output.imageDescription.trim()) {
-      return { ok: false, error: 'validation', message: 'Expected non-empty LogDetails fields' }
-    }
-
-    return {
-      ok: true,
-      value: { ...output, categories: output.categories.slice(0, ARRAY_LIMITS.MAX_CATEGORIES) },
-    }
-  }
-
-  async function imagePrompt(description: string): Promise<AIResult<string>> {
-    let raw: string
-    try {
-      raw = await deps.llm.text({
-        model: IMAGE_PROMPT_MODEL,
-        ...GENERATE_IMAGE_PROMPT({ description, imageStyle: deps.randomStyle() }),
-      })
-    } catch (error) {
-      logger.error('storyForge.imagePrompt: model call failed', error)
-      return { ok: false, error: 'model', message: errorMessage(error) }
-    }
-
-    // Reject whitespace-only responses too — DALL-E would otherwise be
-    // invoked with a useless prompt downstream in services/imagePipeline.ts.
-    if (!raw.trim()) {
-      return { ok: false, error: 'validation', message: 'Empty image prompt' }
-    }
-
-    return { ok: true, value: raw }
-  }
-
-  async function telegramMessage(log: LogWithCategories): Promise<AIResult<string>> {
-    let raw: string
-    try {
-      raw = await deps.llm.text({ model: TELEGRAM_MODEL, ...GENERATE_TELEGRAM_PROMPT({ log }) })
-    } catch (error) {
-      logger.error('storyForge.telegramMessage: model call failed', error)
-      return { ok: false, error: 'model', message: errorMessage(error) }
-    }
-
-    const stripped = stripHtmlFences(raw)
-    // After fence-stripping, a whitespace-only payload would still be sent
-    // to Telegram and rendered literally — treat it as a validation error.
-    if (!stripped.trim()) {
-      return { ok: false, error: 'validation', message: 'Empty telegram message' }
-    }
-
-    return { ok: true, value: stripped }
-  }
-
-  async function categories(): Promise<LogDetailsCategory[]> {
-    const rows = await deps.categories.all()
-    return rows.map((row) => ({ id: row.id, name: row.name }))
-  }
-
   return {
-    questions,
-    logDetails,
-    imagePrompt,
-    telegramMessage,
-    categories,
+    questions: (description) => questions(deps, description),
+    logDetails: (description, answers) => logDetails(deps, description, answers),
+    imagePrompt: (description) => imagePrompt(deps, description),
+    telegramMessage: (log) => telegramMessage(deps, log),
+    categories: () => categories(deps),
   }
 }
 

@@ -264,114 +264,203 @@ const handleOutcome = async (
   }
 }
 
+/**
+ * `repo.claim` returned no row. Work out why, so the caller gets an
+ * honest report and a budget-exhausted row does not sit in `Created`
+ * forever waiting for a sweeper that would only re-enqueue it.
+ */
+const diagnoseUnclaimed = async (
+  deps: PipelineDeps,
+  log: Logger,
+  logId: number,
+): Promise<PipelineOutcome> => {
+  let state: Awaited<ReturnType<typeof deps.repo.loadState>> = null
+  try {
+    state = await deps.repo.loadState(logId)
+  } catch (error) {
+    log.error(`imagePipeline: could not read state for unclaimed log ${logId}`, { error })
+    // Report it as a skip so the message is acked; the row (if it is still
+    // pending) stays visible to the sweeper.
+    return { kind: 'skipped', logId, reason: 'not-pending' }
+  }
+
+  if (!state) return { kind: 'skipped', logId, reason: 'not-found' }
+  if (state.status !== LogStatus.Created) {
+    return { kind: 'skipped', logId, reason: 'not-pending' }
+  }
+
+  // Still pending, so the claim was refused for the only remaining reason:
+  // the attempt budget is spent. Make it terminal now.
+  return recordFailure(
+    deps,
+    logId,
+    new Error(`Image generation gave up after ${MAX_ATTEMPTS} attempts`),
+    { final: true, attempt: state.attempts },
+  )
+}
+
+const runFor = async (
+  deps: PipelineDeps,
+  log: Logger,
+  logId: number,
+  ctx?: AttemptContext,
+): Promise<PipelineOutcome> => {
+  let claim: { attempt: number } | null = null
+  let claimError: unknown = NO_FAILURE
+
+  try {
+    claim = await deps.repo.claim(logId, MAX_ATTEMPTS)
+  } catch (error) {
+    claimError = error
+  }
+
+  if (claimError !== NO_FAILURE) {
+    // We cannot tell whether the row exists or how much budget is left, so
+    // treat this as terminal rather than granting unbounded redeliveries.
+    return recordFailure(deps, logId, claimError, { final: true, attempt: MAX_ATTEMPTS })
+  }
+
+  if (!claim) return diagnoseUnclaimed(deps, log, logId)
+
+  try {
+    const published = await runGeneration(deps, logId, claim.attempt)
+    if (!published) return { kind: 'skipped', logId, reason: 'superseded' }
+    return { kind: 'success', logId }
+  } catch (cause) {
+    const budgetSpent =
+      claim.attempt >= MAX_ATTEMPTS || (ctx?.deliveryAttempt ?? 1) >= MAX_DELIVERIES
+    const final = ctx?.final === true || budgetSpent || !isRetryable(cause)
+    return recordFailure(deps, logId, cause, {
+      final,
+      attempt: claim.attempt,
+      forAttempt: claim.attempt,
+    })
+  }
+}
+
+const enqueue = async (
+  deps: PipelineDeps,
+  log: Logger,
+  logId: number,
+  source: EnqueueSource,
+): Promise<boolean> => {
+  try {
+    await deps.queue.send({ v: 1, logId, source })
+    return true
+  } catch (error) {
+    // Never throws: the row is already persisted as `Created`, so the cron
+    // sweeper is the recovery path and the caller's own work stands.
+    log.error(`imagePipeline: enqueue failed for log ${logId}`, { error, source })
+    return false
+  }
+}
+
+const submit = async (
+  deps: PipelineDeps,
+  log: Logger,
+  input: SubmitInput,
+): Promise<SubmitResult> => {
+  const { id } = await deps.repo.insertDraft(input.draft)
+
+  try {
+    await deps.repo.linkCategories(id, input.categoryIds)
+  } catch (error) {
+    // Preserve the pre-queue semantics: a half-written row is recorded as
+    // failed rather than silently queued for generation.
+    const outcome = await recordFailure(deps, id, error, { final: true, attempt: 0 })
+    const report = await handleOutcome(outcome, log, deps.escalator)
+    return { id, enqueued: false, message: report.message }
+  }
+
+  const enqueued = await enqueue(deps, log, id, 'submit')
+  return enqueued
+    ? { id, enqueued: true }
+    : { id, enqueued: false, message: 'Failed to enqueue image generation' }
+}
+
+const abandon = async (
+  deps: PipelineDeps,
+  log: Logger,
+  logId: number,
+  reason: string,
+): Promise<PipelineReport> => {
+  let state: Awaited<ReturnType<typeof deps.repo.loadState>> = null
+  try {
+    state = await deps.repo.loadState(logId)
+  } catch (error) {
+    log.error(`imagePipeline: could not read state before abandoning log ${logId}`, { error })
+  }
+
+  // A late dead-letter hop must never clobber a row that succeeded in the
+  // meantime, nor overwrite an already-recorded error.
+  if (state && state.status !== LogStatus.Created) {
+    return handleOutcome({ kind: 'skipped', logId, reason: 'not-pending' }, log, deps.escalator)
+  }
+
+  const outcome = await recordFailure(deps, logId, new Error(reason), {
+    final: true,
+    attempt: state?.attempts ?? MAX_ATTEMPTS,
+  })
+  return handleOutcome(outcome, log, deps.escalator)
+}
+
+const sweep = async (
+  deps: PipelineDeps,
+  log: Logger,
+  options?: { now?: number; limit?: number },
+): Promise<SweepSummary> => {
+  const cutoff = (options?.now ?? Date.now()) - SWEEP_STALE_MS
+  const rows = await deps.repo.findStalePending({ cutoff, limit: options?.limit ?? SWEEP_LIMIT })
+
+  const exhausted = rows.filter((row) => row.attempts >= MAX_ATTEMPTS)
+  const retryable = rows.filter((row) => row.attempts < MAX_ATTEMPTS)
+
+  let abandoned = 0
+  for (const row of exhausted) {
+    // react-doctor-disable-next-line async-await-in-loop -- a handful of rows per cron tick, no need to burst the DB
+    const report = await abandon(
+      deps,
+      log,
+      row.id,
+      `Image generation gave up after ${MAX_ATTEMPTS} attempts`,
+    )
+    if (report.status === 'failed') abandoned++
+  }
+
+  let requeued = 0
+  let failed = 0
+  if (retryable.length > 0) {
+    const ids = retryable.map((row) => row.id)
+    try {
+      await deps.queue.sendBatch(ids.map((logId) => ({ v: 1 as const, logId, source: 'sweeper' })))
+      // Renewing the lease is what stops the next tick from re-enqueueing
+      // rows whose message is still in flight.
+      await deps.repo.touchPending(ids)
+      requeued = ids.length
+    } catch (error) {
+      log.error('imagePipeline: sweep re-enqueue failed', { error })
+      failed = ids.length
+    }
+  }
+
+  log.info(
+    `imagePipeline: sweep scanned=${rows.length} requeued=${requeued} abandoned=${abandoned} failed=${failed}`,
+  )
+  return { scanned: rows.length, requeued, abandoned, failed }
+}
+
 export const createImagePipeline = (deps: PipelineDeps): ImagePipeline => {
   const log: Logger = deps.logger ?? defaultLogger
 
-  /**
-   * `repo.claim` returned no row. Work out why, so the caller gets an
-   * honest report and a budget-exhausted row does not sit in `Created`
-   * forever waiting for a sweeper that would only re-enqueue it.
-   */
-  const diagnoseUnclaimed = async (logId: number): Promise<PipelineOutcome> => {
-    let state: Awaited<ReturnType<typeof deps.repo.loadState>> = null
-    try {
-      state = await deps.repo.loadState(logId)
-    } catch (error) {
-      log.error(`imagePipeline: could not read state for unclaimed log ${logId}`, { error })
-      // Report it as a skip so the message is acked; the row (if it is still
-      // pending) stays visible to the sweeper.
-      return { kind: 'skipped', logId, reason: 'not-pending' }
-    }
-
-    if (!state) return { kind: 'skipped', logId, reason: 'not-found' }
-    if (state.status !== LogStatus.Created) {
-      return { kind: 'skipped', logId, reason: 'not-pending' }
-    }
-
-    // Still pending, so the claim was refused for the only remaining reason:
-    // the attempt budget is spent. Make it terminal now.
-    return recordFailure(
-      deps,
-      logId,
-      new Error(`Image generation gave up after ${MAX_ATTEMPTS} attempts`),
-      { final: true, attempt: state.attempts },
-    )
-  }
-
-  const runFor = async (logId: number, ctx?: AttemptContext): Promise<PipelineOutcome> => {
-    let claim: { attempt: number } | null = null
-    let claimError: unknown = NO_FAILURE
-
-    try {
-      claim = await deps.repo.claim(logId, MAX_ATTEMPTS)
-    } catch (error) {
-      claimError = error
-    }
-
-    if (claimError !== NO_FAILURE) {
-      // We cannot tell whether the row exists or how much budget is left, so
-      // treat this as terminal rather than granting unbounded redeliveries.
-      return recordFailure(deps, logId, claimError, { final: true, attempt: MAX_ATTEMPTS })
-    }
-
-    if (!claim) return diagnoseUnclaimed(logId)
-
-    try {
-      const published = await runGeneration(deps, logId, claim.attempt)
-      if (!published) return { kind: 'skipped', logId, reason: 'superseded' }
-      return { kind: 'success', logId }
-    } catch (cause) {
-      const budgetSpent =
-        claim.attempt >= MAX_ATTEMPTS || (ctx?.deliveryAttempt ?? 1) >= MAX_DELIVERIES
-      const final = ctx?.final === true || budgetSpent || !isRetryable(cause)
-      return recordFailure(deps, logId, cause, {
-        final,
-        attempt: claim.attempt,
-        forAttempt: claim.attempt,
-      })
-    }
-  }
-
   const generateImageFor = async (logId: number, ctx?: AttemptContext): Promise<PipelineReport> => {
-    const outcome = await runFor(logId, ctx)
+    const outcome = await runFor(deps, log, logId, ctx)
     return handleOutcome(outcome, log, deps.escalator)
-  }
-
-  const enqueue = async (logId: number, source: EnqueueSource): Promise<boolean> => {
-    try {
-      await deps.queue.send({ v: 1, logId, source })
-      return true
-    } catch (error) {
-      // Never throws: the row is already persisted as `Created`, so the cron
-      // sweeper is the recovery path and the caller's own work stands.
-      log.error(`imagePipeline: enqueue failed for log ${logId}`, { error, source })
-      return false
-    }
   }
 
   const retry: ImagePipeline['retry'] = async (logId) => {
     const row = await deps.repo.requeueForRetry(logId)
     if (!row) return { requeued: false, enqueued: false }
-    return { requeued: true, enqueued: await enqueue(logId, 'retry') }
-  }
-
-  const submit = async (input: SubmitInput): Promise<SubmitResult> => {
-    const { id } = await deps.repo.insertDraft(input.draft)
-
-    try {
-      await deps.repo.linkCategories(id, input.categoryIds)
-    } catch (error) {
-      // Preserve the pre-queue semantics: a half-written row is recorded as
-      // failed rather than silently queued for generation.
-      const outcome = await recordFailure(deps, id, error, { final: true, attempt: 0 })
-      const report = await handleOutcome(outcome, log, deps.escalator)
-      return { id, enqueued: false, message: report.message }
-    }
-
-    const enqueued = await enqueue(id, 'submit')
-    return enqueued
-      ? { id, enqueued: true }
-      : { id, enqueued: false, message: 'Failed to enqueue image generation' }
+    return { requeued: true, enqueued: await enqueue(deps, log, logId, 'retry') }
   }
 
   const enqueuePending = async (limit = ENQUEUE_PENDING_LIMIT): Promise<{ processed: number }> => {
@@ -387,67 +476,13 @@ export const createImagePipeline = (deps: PipelineDeps): ImagePipeline => {
     return { processed: ids.length }
   }
 
-  const abandon = async (logId: number, reason: string): Promise<PipelineReport> => {
-    let state: Awaited<ReturnType<typeof deps.repo.loadState>> = null
-    try {
-      state = await deps.repo.loadState(logId)
-    } catch (error) {
-      log.error(`imagePipeline: could not read state before abandoning log ${logId}`, { error })
-    }
-
-    // A late dead-letter hop must never clobber a row that succeeded in the
-    // meantime, nor overwrite an already-recorded error.
-    if (state && state.status !== LogStatus.Created) {
-      return handleOutcome({ kind: 'skipped', logId, reason: 'not-pending' }, log, deps.escalator)
-    }
-
-    const outcome = await recordFailure(deps, logId, new Error(reason), {
-      final: true,
-      attempt: state?.attempts ?? MAX_ATTEMPTS,
-    })
-    return handleOutcome(outcome, log, deps.escalator)
+  return {
+    submit: (input) => submit(deps, log, input),
+    enqueue: (logId, source) => enqueue(deps, log, logId, source),
+    retry,
+    generateImageFor,
+    enqueuePending,
+    sweep: (options) => sweep(deps, log, options),
+    abandon: (logId, reason) => abandon(deps, log, logId, reason),
   }
-
-  const sweep = async (options?: { now?: number; limit?: number }): Promise<SweepSummary> => {
-    const cutoff = (options?.now ?? Date.now()) - SWEEP_STALE_MS
-    const rows = await deps.repo.findStalePending({ cutoff, limit: options?.limit ?? SWEEP_LIMIT })
-
-    const exhausted = rows.filter((row) => row.attempts >= MAX_ATTEMPTS)
-    const retryable = rows.filter((row) => row.attempts < MAX_ATTEMPTS)
-
-    let abandoned = 0
-    for (const row of exhausted) {
-      // react-doctor-disable-next-line async-await-in-loop -- a handful of rows per cron tick, no need to burst the DB
-      const report = await abandon(
-        row.id,
-        `Image generation gave up after ${MAX_ATTEMPTS} attempts`,
-      )
-      if (report.status === 'failed') abandoned++
-    }
-
-    let requeued = 0
-    let failed = 0
-    if (retryable.length > 0) {
-      const ids = retryable.map((row) => row.id)
-      try {
-        await deps.queue.sendBatch(
-          ids.map((logId) => ({ v: 1 as const, logId, source: 'sweeper' })),
-        )
-        // Renewing the lease is what stops the next tick from re-enqueueing
-        // rows whose message is still in flight.
-        await deps.repo.touchPending(ids)
-        requeued = ids.length
-      } catch (error) {
-        log.error('imagePipeline: sweep re-enqueue failed', { error })
-        failed = ids.length
-      }
-    }
-
-    log.info(
-      `imagePipeline: sweep scanned=${rows.length} requeued=${requeued} abandoned=${abandoned} failed=${failed}`,
-    )
-    return { scanned: rows.length, requeued, abandoned, failed }
-  }
-
-  return { submit, enqueue, retry, generateImageFor, enqueuePending, sweep, abandon }
 }
