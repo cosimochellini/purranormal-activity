@@ -35,7 +35,7 @@ export const Route = createFileRoute('/explore')({
 
 function RouteComponent() {
   return (
-    <div className="relative min-h-screen overflow-hidden bg-deep-purple-900 p-8 pb-20 text-white sm:p-20">
+    <div className="relative min-h-screen overflow-hidden bg-deep-purple-900 px-4 pt-8 pb-20 text-white sm:p-20">
       <SpookyBackground />
 
       <main
@@ -45,7 +45,7 @@ function RouteComponent() {
       >
         <div className="text-center">
           <h1 className="mb-4 text-4xl font-magical animate-magical-glow">Paranormal Archives</h1>
-          <p className="text-purple-200/80">
+          <p className="text-balance text-purple-200/90">
             Delve into the mystical records of our enchanted encounters...
           </p>
         </div>

@@ -200,7 +200,7 @@
   }
 
   ::selection {
-    background-color: rgb(216 168 255 / 0.35);
+    background-color: color-mix(in srgb, var(--color-magical-accent) 35%, transparent);
     color: var(--color-ghost-white);
   }
 

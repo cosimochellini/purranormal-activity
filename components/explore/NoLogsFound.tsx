@@ -18,16 +18,18 @@ export function NoLogsFound() {
       <div className="relative w-full max-w-md aspect-square mx-auto mb-6">
         <img
           src={src}
-          alt="No supernatural events found"
+          alt=""
           className="w-full h-full rounded-xl object-contain transition-transform duration-700 hover:scale-105"
         />
       </div>
 
       <div className="relative space-y-4 text-center">
-        <h2 className="text-2xl font-magical animate-magical-glow">No Mystical Mischief Found</h2>
+        <h2 role="status" className="text-2xl font-magical animate-magical-glow">
+          No Mystical Mischief Found
+        </h2>
         <p className="text-balance text-lg text-purple-200/80 max-w-md mx-auto">
           Our magical kitten hasn&apos;t caused any supernatural events matching your criteria...
-          yet!
+          yet! Try fewer categories or a wider time range.
         </p>
       </div>
     </div>

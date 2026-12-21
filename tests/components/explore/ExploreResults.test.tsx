@@ -77,6 +77,21 @@ describe('ExploreResults', () => {
     expect(screen.queryByTestId('no-logs')).toBeNull()
   })
 
+  it('announces the result count, and says when only the first page is shown', async () => {
+    loaderData.results = Promise.resolve({ logs: [fakeLog(1)], hasMore: false, nextPage: null })
+    await renderResults()
+    expect(screen.getByRole('status')).toHaveTextContent('1 sighting found.')
+
+    cleanup()
+    loaderData.results = Promise.resolve({
+      logs: [fakeLog(1), fakeLog(2)],
+      hasMore: true,
+      nextPage: 2,
+    })
+    await renderResults()
+    expect(screen.getByRole('status')).toHaveTextContent('Showing the first 2.')
+  })
+
   it('renders NoLogsFound for an empty page', async () => {
     await renderResults()
 

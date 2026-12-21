@@ -32,15 +32,14 @@ item, delete it in the same PR; when you defer something, add it here.
 
 1. **Navigation destinations.** `Discover`, `Stats` and `Secrets` were removed from the menu; reintroduce them as real features or redesign the navigation.
 2. **View transitions** quality and consistency across browsers/devices.
-3. **Loading and error states** harmonized across all routes and forms.
-4. **Accessibility baseline**: keyboard interactions, ARIA audit, contrast, screen-reader flow.
-5. **Richer Explore UX**: saved filters, applied-filter badges, reset controls.
-6. **Category management UI** (create/rename/re-icon categories).
-7. **Timeline/history** features and more sort dimensions.
-8. **Notification UX**: delivery feedback, history, per-channel controls.
-9. **Generation status in the UI.** `log.attempts` and the `Created`/`Error` status exist, but the UI shows one undifferentiated "generating" overlay; a retrying row looks like a fresh one.
-10. **Localization**, if multilingual support becomes relevant.
-11. **Custom domain.** The app lives on `*.workers.dev`, where the SSR edge cache (`withEdgeCache`) is a no-op; a custom domain turns it on.
+3. **Richer Explore UX**: saved filters, applied-filter badges, reset controls.
+4. **Category management UI** (create/rename/re-icon categories).
+5. **Timeline/history** features and more sort dimensions.
+6. **Notification UX**: delivery feedback, history, per-channel controls.
+7. **Generation status in the UI.** `log.attempts` and the `Created`/`Error` status exist, but the UI shows one undifferentiated "generating" overlay; a retrying row looks like a fresh one.
+8. **Localization**, if multilingual support becomes relevant.
+9. **Custom domain.** The app lives on `*.workers.dev`, where the SSR edge cache (`withEdgeCache`) is a no-op; a custom domain turns it on.
+10. **Screen-reader pass on a real device.** The UI was audited with Impeccable, the detector and keyboard checks; VoiceOver/TalkBack have not been run end to end, and hover-only touches (card lift, image zoom) have no touch equivalent.
 
 ## Documentation
 
