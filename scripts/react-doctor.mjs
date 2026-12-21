@@ -1,14 +1,15 @@
 // Turns React Doctor's score into a threshold: its CLI only gates on severity.
 //
 // Uses the Node API instead of the CLI because the CLI also reports to Sentry
-// and Axiom. The only request left is the one to react.doctor that computes the
-// score; when it fails, the score is null and so the check fails too.
+// and Axiom. What is left is the react.doctor request that computes the score;
+// when it fails, the score is null and so the check fails too.
 import { diagnose } from 'react-doctor/api'
 
 const MIN_SCORE = 90
 
 // React Doctor looks up the local user's permission on the repo through `gh`
-// and sends it along. A token that cannot work keeps that out of the request.
+// and sends it along. With a token that cannot work the lookup fails, and the
+// score request leaves it out.
 process.env.GH_TOKEN = 'unused'
 
 const { projects } = await diagnose({
