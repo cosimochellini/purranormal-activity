@@ -4,7 +4,7 @@
 
 ## Test plan
 
-- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test:coverage`, `pnpm build` pass
+- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test:coverage`, `pnpm fallow`, `pnpm react-doctor`, `pnpm build` pass
 
 ## Docs
 

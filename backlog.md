@@ -18,7 +18,7 @@ item, delete it in the same PR; when you defer something, add it here.
 11. **Version bump on every `pnpm dev` / `pnpm generate`** (`npm version patch`) creates noise in `package.json`.
 12. **Responsive images.** Covers are plain `<img>`; no resizing/format negotiation compatible with Workers.
 13. **Content-Security-Policy.** Baseline security headers are set (`utils/http.ts`); CSP is deliberately not, yet.
-14. **Dependency automation + vulnerability scan in CI.** CI runs lint, typecheck and tests only.
+14. **Dependency automation + vulnerability scan in CI.** CI checks code quality only (lint, types, tests, Fallow, React Doctor).
 15. **Performance budgets** and regression monitoring for the Worker.
 16. **TypeScript project boundaries.** One `tsconfig.json` (plus `tsconfig.build.json` for CI) covers client, server and tests; separate projects would stop server-only types leaking into client code.
 17. **Legacy Cloudflare Pages project.** The old Pages project is still connected to the repo and its build fails on every commit; delete it or disconnect it.
