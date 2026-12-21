@@ -79,8 +79,10 @@ describe('EditLogForm — Bug #8 regression', () => {
       expect(updateLog).toHaveBeenCalled()
     })
 
-    // Click Delete → submitting.delete becomes true → fails → finally resets ONLY delete
+    // Delete asks first; the confirmation press runs it → fails → finally resets ONLY delete
     fireEvent.click(findDeleteBtn())
+    expect(deleteLog).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, delete forever' }))
 
     // Wait for delete handler to settle
     await waitFor(() => {
@@ -108,7 +110,7 @@ describe('EditLogForm — cover upload', () => {
   const fileInput = (container: HTMLElement) =>
     container.querySelector('input[type="file"]') as HTMLInputElement
   const typeSecret = () =>
-    fireEvent.change(screen.getByPlaceholderText('Secret'), { target: { value: 's3cret' } })
+    fireEvent.change(screen.getByLabelText('Secret'), { target: { value: 's3cret' } })
   const pickFile = (container: HTMLElement) =>
     fireEvent.change(fileInput(container), {
       target: { files: [new File(['x'], 'cover.png', { type: 'image/png' })] },
@@ -161,7 +163,7 @@ describe('EditLogForm — cover upload', () => {
     pickFile(container)
 
     const message = await screen.findByText(VALIDATION_MESSAGES.SECRET_INVALID)
-    expect(message.previousElementSibling).toBe(screen.getByPlaceholderText('Secret'))
+    expect(message.previousElementSibling).toBe(screen.getByLabelText('Secret'))
     expect(navigate).not.toHaveBeenCalled()
   })
 })
@@ -174,8 +176,8 @@ describe('EditLogForm — update', () => {
     updateLog.mockResolvedValueOnce({ success: true, data: { id: 1 } })
     const { container } = render(<EditLogForm initialData={initialData as never} />)
 
-    fireEvent.change(screen.getByPlaceholderText('Title'), { target: { value: 'New title' } })
-    fireEvent.change(screen.getByPlaceholderText('Secret'), { target: { value: 's3cret' } })
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'New title' } })
+    fireEvent.change(screen.getByLabelText('Secret'), { target: { value: 's3cret' } })
     save(container)
 
     await waitFor(() => {
@@ -198,12 +200,12 @@ describe('EditLogForm — update', () => {
     updateLog.mockRejectedValueOnce(new Error(VALIDATION_MESSAGES.SECRET_INVALID))
     const { container } = render(<EditLogForm initialData={initialData as never} />)
 
-    fireEvent.change(screen.getByPlaceholderText('Secret'), { target: { value: 'nope' } })
+    fireEvent.change(screen.getByLabelText('Secret'), { target: { value: 'nope' } })
     save(container)
 
     const message = await screen.findByText(VALIDATION_MESSAGES.SECRET_INVALID)
     // SpookyInput renders its error as a sibling of the input.
-    expect(message.previousElementSibling).toBe(screen.getByPlaceholderText('Secret'))
+    expect(message.previousElementSibling).toBe(screen.getByLabelText('Secret'))
     expect(navigate).not.toHaveBeenCalled()
     expect(invalidateTags).not.toHaveBeenCalled()
   })

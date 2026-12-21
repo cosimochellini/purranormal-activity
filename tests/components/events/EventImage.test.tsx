@@ -25,7 +25,7 @@ const log = {
   title: 't',
   description: 'd',
   imageDescription: 'alt-text',
-  status: 'imageGenerated',
+  status: 'ImageGenerated',
   error: null,
   createdAt: 0,
   updatedAt: 0,
@@ -60,5 +60,14 @@ describe('EventImage — Bug #10 regression', () => {
       const wrapper = container.querySelector('[data-nav-error="true"]')
       expect(wrapper).toBeTruthy()
     })
+  })
+})
+
+describe('EventImage — generation status', () => {
+  it('describes only a real cover and announces one being painted', () => {
+    const { container } = render(<EventImage log={{ ...log, status: 'Created' } as never} />)
+
+    expect(container.querySelector('img')).toHaveAttribute('alt', '')
+    expect(screen.getByRole('status')).toHaveTextContent(/cover is being painted/i)
   })
 })

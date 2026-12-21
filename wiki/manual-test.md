@@ -245,12 +245,12 @@
 
 #### TC-IMG-003: Generation Error State
 
-| Field               | Value                                                       |
-| ------------------- | ----------------------------------------------------------- |
-| **Priority**        | Medium                                                      |
-| **Prerequisites**   | A log with status `Error`                                   |
-| **Steps**           | 1. Open `/{id}`                                             |
-| **Expected Result** | - The "bug" fallback image is shown<br>- No loading overlay |
+| Field               | Value                                                                                                                        |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| **Priority**        | Medium                                                                                                                       |
+| **Prerequisites**   | A log with status `Error`                                                                                                    |
+| **Steps**           | 1. Open `/{id}`                                                                                                              |
+| **Expected Result** | - The "bug" fallback image is shown<br>- No loading overlay<br>- `/{id}/edit` shows "The cover spell failed" with the reason |
 
 ---
 
@@ -280,17 +280,26 @@
 | ------------------- | ------------------------------------------------------------------------------------------ |
 | **Priority**        | Medium                                                                                     |
 | **Prerequisites**   | Existing event with an image                                                               |
-| **Steps**           | 1. Open `/{id}/edit`<br>2. Change "Image Description"<br>3. Enter the correct secret, save |
+| **Steps**           | 1. Open `/{id}/edit`<br>2. Change "Cover description"<br>3. Enter the correct secret, save |
 | **Expected Result** | - Event goes back to the generating overlay<br>- A new image appears (TC-IMG-001)          |
 
 #### TC-EDIT-004: Delete Event
 
-| Field               | Value                                                                                  |
-| ------------------- | -------------------------------------------------------------------------------------- |
-| **Priority**        | High                                                                                   |
-| **Prerequisites**   | A throwaway event                                                                      |
-| **Steps**           | 1. Open `/{id}/edit`<br>2. Enter the correct secret<br>3. Tap "Delete"                 |
-| **Expected Result** | - Redirect to `/`<br>- Event gone from home and `/explore`; `/{id}` shows the 404 page |
+| Field               | Value                                                                                                                                                                                                                     |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Priority**        | High                                                                                                                                                                                                                      |
+| **Prerequisites**   | A throwaway event                                                                                                                                                                                                         |
+| **Steps**           | 1. Open `/{id}/edit`<br>2. Enter the correct secret<br>3. Tap "Delete", then "Yes, delete forever"                                                                                                                        |
+| **Expected Result** | - First tap only asks: "Keep it" / "Yes, delete forever" and "This removes the event and its cover for good."<br>- After confirming: redirect to `/`<br>- Event gone from home and `/explore`; `/{id}` shows the 404 page |
+
+#### TC-EDIT-007: Labelled Fields
+
+| Field               | Value                                                                                                                            |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| **Priority**        | Medium                                                                                                                           |
+| **Prerequisites**   | Existing event                                                                                                                   |
+| **Steps**           | 1. Open `/{id}/edit`                                                                                                             |
+| **Expected Result** | - Visible labels "Title", "Story", "Cover description" (with "Change it and save to paint a new cover."), "Categories", "Secret" |
 
 #### TC-EDIT-005: Cover Upload
 
