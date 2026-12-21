@@ -323,10 +323,10 @@
 
 ### TC-UX-002: Animations
 
-| Field        | Value                                                                                                                          |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| **Priority** | Medium                                                                                                                         |
-| **Verify**   | - Animated sparkles visible<br>- "Magical-glow" effect on titles<br>- Smooth page transitions<br>- Hover/tap states on buttons |
+| Field        | Value                                                                                                                                                                                                                                                                                   |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Priority** | Medium                                                                                                                                                                                                                                                                                  |
+| **Verify**   | - Animated sparkles, fog and blinking eyes in the background<br>- Soft "magical-glow" on page titles; title letters never blur, fade or drift<br>- Smooth page transitions<br>- Hover/tap states on buttons<br>- With the OS "Reduce motion" setting on, all decorative animation stops |
 
 ### TC-UX-003: Loading States
 
@@ -337,17 +337,17 @@
 
 ### TC-UX-004: Visual Theme
 
-| Field        | Value                                                                                                                                                        |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Priority** | Medium                                                                                                                                                       |
-| **Verify**   | - Consistent night-sky colors (deep purples, black, glowing white/pink accents)<br>- Titles use the serif "magical" font<br>- Icons visible and recognizable |
+| Field        | Value                                                                                                                                                                                                                                                                                                      |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Priority** | Medium                                                                                                                                                                                                                                                                                                     |
+| **Verify**   | - Consistent night-sky colors (deep purples, black, glowing white/pink accents)<br>- Cards and panels are opaque "pages" with soft shadows, no coloured glow around them<br>- Titles use the storybook serif (Grenze), body text the sans (Atkinson Hyperlegible Next)<br>- Icons visible and recognizable |
 
 ### TC-UX-005: Basic Accessibility
 
-| Field        | Value                                                                                                         |
-| ------------ | ------------------------------------------------------------------------------------------------------------- |
-| **Priority** | Medium                                                                                                        |
-| **Verify**   | - Sufficient text contrast<br>- Labels associated with form fields<br>- Focus visible on interactive elements |
+| Field        | Value                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Priority** | Medium                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| **Verify**   | - Sufficient text contrast<br>- Labels associated with form fields; an error is read out with its field<br>- Focus visible on interactive elements<br>- Pinch zoom works; layout holds at 200% zoom<br>- First Tab shows "Skip to content"<br>- Menu: Tab skips its links while closed; Escape, a tap outside or a navigation closes it; the current page is highlighted<br>- Dialogs keep focus inside and close with Escape |
 
 ---
 
