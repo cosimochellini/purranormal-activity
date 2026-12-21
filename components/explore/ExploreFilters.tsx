@@ -44,7 +44,10 @@ export function ExploreFilters() {
   }, [searchText, filters.search, navigate])
 
   return (
-    <div className="relative rounded-xl border border-page-edge bg-page shadow-page p-6">
+    <search
+      aria-label="Filter the archive"
+      className="relative block rounded-xl border border-page-edge bg-page shadow-page p-6"
+    >
       <div className="space-y-8">
         {/* Main filters */}
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -94,6 +97,6 @@ export function ExploreFilters() {
           </div>
         </div>
       </div>
-    </div>
+    </search>
   )
 }
