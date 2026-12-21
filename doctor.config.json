@@ -19,8 +19,6 @@
     "react-doctor/no-skipped-heading-level": "error",
     "react-doctor/form-control-requires-name": "error",
     "react-doctor/forwarded-set-state-in-effect": "error",
-    "react-doctor/hooks-no-nan-in-deps": "error",
-    "react-doctor/no-children-prop": "error",
     "react-doctor/no-collapse-request-error-to-empty-state": "error",
     "react-doctor/no-passive-request-owner-ref": "error",
     "react-doctor/no-unescaped-entities": "error",
