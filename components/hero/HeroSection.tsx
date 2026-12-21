@@ -3,8 +3,7 @@ import type { FC } from 'react'
 import heroImage from '@/images/hero.webp'
 import { toAssetSrc } from '@/utils/image'
 import { AnimatedWord } from '../common/AnimatedWord'
-import { SpookyButton } from '../common/SpookyButton'
-import { SpookyLink } from '../common/SpookyLink'
+import { SpookyButtonLink } from '../common/SpookyLink'
 
 interface HeroSectionProps {
   className?: string
@@ -25,7 +24,6 @@ export const HeroSection: FC<HeroSectionProps> = ({ className }) => {
         className={cn(
           'text-4xl sm:text-6xl md:text-7xl font-magical',
           'flex flex-col sm:flex-row items-center justify-center gap-2',
-          'animate-creepy-text',
         )}
       >
         <AnimatedWord text="Purranormal" color="text-white" />
@@ -55,9 +53,9 @@ export const HeroSection: FC<HeroSectionProps> = ({ className }) => {
         </div>
       </div>
 
-      <SpookyLink to="/new">
-        <SpookyButton className="mt-2">Add yet another log</SpookyButton>
-      </SpookyLink>
+      <SpookyButtonLink to="/new" className="mt-2">
+        Add yet another log
+      </SpookyButtonLink>
     </section>
   )
 }

@@ -38,7 +38,11 @@ function RouteComponent() {
     <div className="relative min-h-screen overflow-hidden bg-deep-purple-900 p-8 pb-20 text-white sm:p-20">
       <SpookyBackground />
 
-      <main className="relative mx-auto flex max-w-7xl flex-col items-center gap-8">
+      <main
+        id="main"
+        tabIndex={-1}
+        className="relative mx-auto flex max-w-7xl flex-col items-center gap-8 pt-12 sm:pt-0"
+      >
         <div className="text-center">
           <h1 className="mb-4 text-4xl font-magical animate-magical-glow">Paranormal Archives</h1>
           <p className="text-purple-200/80">

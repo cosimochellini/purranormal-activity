@@ -1,9 +1,8 @@
 import { IconSparkles } from '@tabler/icons-react'
-import { SpookyButton } from '@/components/common/SpookyButton'
 import { randomImage } from '@/images/insert/success'
 import { toAssetSrc } from '@/utils/image'
 import { useSound } from '../../hooks/useSound'
-import { TransitionLink } from '../common/TransitionLink'
+import { SpookyButtonLink } from '../common/SpookyLink'
 
 interface CompletedSectionProps {
   logId?: number
@@ -42,13 +41,13 @@ export function CompletedSection({ logId }: CompletedSectionProps) {
       </div>
 
       <div className="flex gap-4 justify-center w-full">
-        <TransitionLink to="/">
-          <SpookyButton>Home</SpookyButton>
-        </TransitionLink>
+        <SpookyButtonLink to="/" variant="secondary">
+          Home
+        </SpookyButtonLink>
 
-        <TransitionLink to="/$id" params={{ id: String(logId) }}>
-          <SpookyButton>View log</SpookyButton>
-        </TransitionLink>
+        <SpookyButtonLink to="/$id" params={{ id: String(logId) }}>
+          View log
+        </SpookyButtonLink>
       </div>
     </div>
   )

@@ -119,7 +119,7 @@ export function InitialSection({ onNext, description: initialDescription }: Stat
             {/* Validation errors and character counter */}
             <div className="mt-2 space-y-1">
               {inlineError && (
-                <div className="animate-fadeIn flex items-start gap-2 text-sm text-red-400">
+                <div className="flex items-start gap-2 text-sm text-red-400">
                   <span className="text-red-400">⚠</span>
                   <span>{inlineError}</span>
                 </div>

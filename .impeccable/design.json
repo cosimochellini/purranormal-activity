@@ -1,0 +1,206 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-21T09:34:34+00:00",
+  "title": "Design System: Purranormal Activity",
+  "extensions": {
+    "colorMeta": {
+      "midnight-plum": {
+        "role": "neutral",
+        "displayName": "Midnight Plum",
+        "canonical": "#1a1025",
+        "tonalRamp": [
+          "#0d0812",
+          "#1a1025",
+          "#2a1a3b",
+          "#3b2552",
+          "#56386f",
+          "#7a5a94",
+          "#a688bd",
+          "#d9c8e6"
+        ]
+      },
+      "page": {
+        "role": "neutral",
+        "displayName": "Witch's Page",
+        "canonical": "#241433",
+        "tonalRamp": [
+          "#120a1a",
+          "#241433",
+          "#3a2350",
+          "#4e3268",
+          "#6b4a86",
+          "#8f6fa8",
+          "#b89ccb",
+          "#e3d6ee"
+        ]
+      },
+      "fairy-glow": {
+        "role": "tertiary",
+        "displayName": "Fairy Glow",
+        "canonical": "#f0c4ff",
+        "tonalRamp": [
+          "#3d1f4a",
+          "#5e2f73",
+          "#81449c",
+          "#a65fc4",
+          "#c784e3",
+          "#dea6f5",
+          "#f0c4ff",
+          "#faeaff"
+        ]
+      },
+      "spell-start": {
+        "role": "primary",
+        "displayName": "Spell Gradient",
+        "canonical": "#9c4dcc",
+        "tonalRamp": [
+          "#2a0f3a",
+          "#431860",
+          "#5e2386",
+          "#7a30aa",
+          "#9c4dcc",
+          "#b779dc",
+          "#d2a6ea",
+          "#ecd6f6"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page titles (h1) only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Event titles and section headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Event descriptions and help text."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, chips, metadata."
+      }
+    },
+    "shadows": [
+      {
+        "name": "page",
+        "value": "0 10px 30px -12px rgb(0 0 0 / 0.7), 0 2px 6px -2px rgb(0 0 0 / 0.5)",
+        "purpose": "Resting cards, panels, dialogs."
+      },
+      {
+        "name": "page-lift",
+        "value": "0 18px 40px -14px rgb(0 0 0 / 0.8), 0 4px 10px -4px rgb(0 0 0 / 0.5)",
+        "purpose": "A card under the pointer."
+      },
+      {
+        "name": "action",
+        "value": "0 10px 24px -10px rgb(106 27 154 / 0.9)",
+        "purpose": "The primary button under the pointer."
+      }
+    ],
+    "motion": [
+      {
+        "name": "reduced-motion",
+        "value": "animation: none",
+        "purpose": "All decorative animation stops under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one primary action per screen.",
+      "html": "<button class=\"ds-btn-primary\">Add yet another log</button>",
+      "css": ".ds-btn-primary{background:linear-gradient(to right,#9c4dcc,#6a1b9a);color:#f8f8ff;border:0;border-radius:9999px;padding:16px 32px;font:500 1.125rem 'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;transition:transform .3s,box-shadow .3s;cursor:pointer}.ds-btn-primary:hover{transform:translateY(-2px);box-shadow:0 10px 24px -10px rgb(106 27 154/.9)}.ds-btn-primary:focus-visible{outline:2px solid #d8a8ff;outline-offset:3px}.ds-btn-primary:active{transform:translateY(0)}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Alternative or back actions.",
+      "html": "<button class=\"ds-btn-secondary\">Back</button>",
+      "css": ".ds-btn-secondary{background:#1f2937;color:#f8f8ff;border:0;border-radius:9999px;padding:16px 32px;font:500 1.125rem 'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;cursor:pointer;transition:background .3s}.ds-btn-secondary:hover{background:#374151}.ds-btn-secondary:focus-visible{outline:2px solid #d8a8ff;outline-offset:3px}"
+    },
+    {
+      "name": "Page Panel",
+      "kind": "card",
+      "refersTo": "page-panel",
+      "description": "Opaque page surface for cards, panels and dialogs.",
+      "html": "<div class=\"ds-page\"><h3 class=\"ds-page-title\">Micio strega libera un posto</h3><p class=\"ds-page-body\">A page from the witch's diary.</p></div>",
+      "css": ".ds-page{background:#241433;border:1px solid #3a2350;border-radius:16px;padding:24px;color:#f8f8ff;box-shadow:0 10px 30px -12px rgb(0 0 0/.7),0 2px 6px -2px rgb(0 0 0/.5);transition:box-shadow .3s}.ds-page:hover{box-shadow:0 18px 40px -14px rgb(0 0 0/.8),0 4px 10px -4px rgb(0 0 0/.5)}.ds-page-title{font:400 1.5rem/1.2 'Grenze Variable',Georgia,serif;margin:0 0 8px}.ds-page-body{font:400 1rem/1.625 'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;color:rgb(233 213 255/.8);margin:0}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Labelled field with tied error.",
+      "html": "<label class=\"ds-label\" for=\"ds-in\">Secret</label><input id=\"ds-in\" class=\"ds-input\" placeholder=\"Search for supernatural events...\">",
+      "css": ".ds-label{display:block;margin-bottom:8px;font:500 .875rem 'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;color:#e9d5ff}.ds-input{width:100%;box-sizing:border-box;background:rgb(59 7 100/.3);border:1px solid rgb(126 34 206/.3);border-radius:6px;padding:8px 16px;color:#fff;font:400 1rem 'Atkinson Hyperlegible Next Variable',system-ui,sans-serif}.ds-input::placeholder{color:rgb(216 180 254/.7)}.ds-input:hover{border-color:rgb(126 34 206/.6)}.ds-input:focus-visible{outline:none;border-color:#d8a8ff;box-shadow:0 0 0 2px rgb(216 168 255/.5)}"
+    },
+    {
+      "name": "Category Chip",
+      "kind": "chip",
+      "refersTo": "category-chip",
+      "description": "Category label or toggle (aria-pressed).",
+      "html": "<button class=\"ds-chip\" aria-pressed=\"true\">Cute Chaos</button>",
+      "css": ".ds-chip{background:rgb(107 33 168/.4);color:#f3e8ff;border:1px solid transparent;border-radius:9999px;padding:8px 16px;min-height:44px;font:400 .875rem 'Atkinson Hyperlegible Next Variable',system-ui,sans-serif;cursor:pointer}.ds-chip:hover{background:rgb(126 34 206/.6)}.ds-chip[aria-pressed=true]{background:rgb(168 85 247/.4);border-color:rgb(216 180 254/.7);color:#fff}.ds-chip:focus-visible{outline:2px solid #d8a8ff;outline-offset:3px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Witch's Diary",
+    "overview": "Every event is a page torn from a witch's night diary: an illustrated sighting, written up with a straight face about something absurd. The night sky is the desk, opaque plum pages sit on it, and the illustrations are the only things allowed to glow. The interface stays quiet so the story and its cover land at first glance on a phone.\n\nWhimsy lives in the words, the illustrations and a few small touches (drifting fog, a pair of blinking eyes in the dark), never in effects layered over text. Pages are read more than they are operated, so type is tuned for reading and controls look like what they are.\n\nRejected: neon glows on every surface, translucent glass panels, text that pulses or blurs, generic dashboard chrome.",
+    "keyCharacteristics": [
+      "Night-sky background with opaque \"page\" surfaces and soft, offset shadows.",
+      "A storybook serif (Grenze) for titles, a highly legible sans (Atkinson Hyperlegible Next) for everything read.",
+      "One purple spell gradient, reserved for the primary action.",
+      "Illustrations lead; decoration is sparse and stops with reduced motion."
+    ],
+    "rules": [
+      {
+        "name": "The One Spell Rule",
+        "body": "The purple gradient marks the single primary action on a screen; secondary actions are grey, destructive ones red.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink on Paper Rule",
+        "body": "Text sits on the page or the sky, never on a translucent layer; muted text uses `purple-200` at 80% or more so it holds 4.5:1.",
+        "section": "colors"
+      },
+      {
+        "name": "The Only Illustrations Glow Rule",
+        "body": "Glow and sparkle belong to illustrations and the night sky, not to buttons, cards or text blocks.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** use `bg-page`, `border-page-edge` and `shadow-page` for any new surface.",
+      "**Do** keep looping motion off text; decoration must stop under `prefers-reduced-motion` (handled globally in `start/globals.css`).",
+      "**Do** give every control a visible label or an accessible name, and every error a field to point to.",
+      "**Do** reserve the spell gradient for one primary action per screen."
+    ],
+    "donts": [
+      "**Don't** add zero-offset coloured glows (`shadow-[0_0_\u2026]`) to components.",
+      "**Don't** use translucent `backdrop-blur` panels for content.",
+      "**Don't** nest interactive elements (a button inside a link, a button inside a card link).",
+      "**Don't** build Tailwind class names dynamically (`animate-${name}`): Tailwind only generates classes it can read in the source."
+    ]
+  }
+}

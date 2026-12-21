@@ -15,11 +15,7 @@ interface RadioInputProps {
   id: string
 }
 
-const activeClasses = cn(
-  'border-purple-400 bg-purple-500/20',
-  'shadow-[0_0_8px_rgba(168,85,247,0.3)]',
-  'after:opacity-100 after:scale-100',
-)
+const activeClasses = cn('border-purple-400 bg-purple-500/20', 'after:opacity-100 after:scale-100')
 
 const defaultClasses = cn('after:opacity-0 after:scale-0')
 
@@ -40,6 +36,7 @@ function RadioInput({ availableAnswer, answer, onChange, id }: RadioInputProps) 
         className={cn(
           'w-5 h-5 border-2 rounded-full transition-all duration-300',
           'border-purple-500/50 bg-purple-900/30',
+          'peer-focus-visible:ring-2 peer-focus-visible:ring-magical-accent peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-deep-purple-900',
           'group-hover/radio:border-purple-400/70',
           'relative after:content-[""] after:absolute',
           'after:w-2 after:h-2 after:rounded-full',

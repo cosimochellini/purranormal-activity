@@ -16,7 +16,7 @@ const baseClasses = [
   'w-full rounded-md border transition-colors duration-200',
   'border-purple-700/30 bg-purple-900/30',
   'px-4 py-2 text-white',
-  'focus:border-magical-accent focus:outline-hidden focus:ring-2 focus:ring-magical-accent/20',
+  'focus:border-magical-accent focus:outline-none focus:ring-2 focus:ring-magical-accent/50',
   'appearance-none cursor-pointer',
 ]
 
@@ -28,6 +28,8 @@ export function SpookySelect<T extends string>({
   id,
   ...props
 }: SelectProps<T>) {
+  const errorId = error && id ? `${id}-error` : undefined
+
   return (
     <div className="space-y-2">
       {label && (
@@ -38,9 +40,11 @@ export function SpookySelect<T extends string>({
       <div className="relative">
         <select
           id={id}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={errorId}
           className={cn(
             ...baseClasses,
-            error && 'border-red-500/50 focus:border-red-500 focus:ring-red-500/20',
+            error && 'border-red-400/70 focus:border-red-400 focus:ring-red-400/40',
             className,
           )}
           {...props}
@@ -61,7 +65,11 @@ export function SpookySelect<T extends string>({
         <div className="absolute -top-2 right-1/4 h-1 w-1 animate-sparkle rounded-full bg-purple-300/80 blur-[1px]" />
         <div className="absolute -bottom-1 left-1/3 h-1 w-1 animate-sparkle delay-300 rounded-full bg-purple-300/80 blur-[1px]" />
       </div>
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {error && (
+        <p id={errorId} className="text-sm text-red-300">
+          {error}
+        </p>
+      )}
     </div>
   )
 }
