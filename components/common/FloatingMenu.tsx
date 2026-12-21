@@ -1,7 +1,8 @@
-import { IconCat, IconCrystalBall, IconMenu2, IconSearch } from '@tabler/icons-react'
+import { IconCat, IconCrystalBall, IconFeather, IconMenu2 } from '@tabler/icons-react'
+import { useLocation } from '@tanstack/react-router'
 import cn from 'classnames'
 import type { ReactNode } from 'react'
-import { memo, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { TransitionLink } from './TransitionLink'
 
 interface MenuItem {
@@ -11,9 +12,9 @@ interface MenuItem {
 }
 
 const menuItems = [
-  { to: '/', icon: <IconCat />, label: 'Home' },
-  { to: '/new', icon: <IconSearch />, label: 'New' },
-  { to: '/explore', icon: <IconCrystalBall />, label: 'Explore' },
+  { to: '/', icon: <IconCat aria-hidden="true" />, label: 'Home' },
+  { to: '/new', icon: <IconFeather aria-hidden="true" />, label: 'New log' },
+  { to: '/explore', icon: <IconCrystalBall aria-hidden="true" />, label: 'Explore' },
 ] as const satisfies MenuItem[]
 
 const buttonStyles = {
@@ -22,12 +23,11 @@ const buttonStyles = {
     'bg-linear-to-br from-deep-purple via-midnight-blue to-deep-purple',
     'text-ghost-white',
     'transition-all duration-500 ease-out',
-    'focus:ring-2 focus:ring-neon-green/20 focus:ring-offset-2 focus:ring-offset-deep-purple/50',
-    'focus:shadow-lg focus:shadow-neon-green/30',
+    'shadow-lg shadow-black/40 ring-1 ring-purple-400/30',
   ],
   glow: [
     'before:absolute before:inset-0 before:rounded-full',
-    'before:bg-linear-to-br before:from-neon-green/20 before:via-transparent before:to-transparent',
+    'before:bg-linear-to-br before:from-magical-glow/20 before:via-transparent before:to-transparent',
     'before:opacity-0 hover:before:opacity-100 before:transition-opacity before:duration-500',
   ],
   size: 'h-14 w-14',
@@ -44,8 +44,8 @@ const menuStyles = {
     'group flex items-center gap-3 rounded-full px-4 py-3',
     'bg-linear-to-br from-midnight-blue via-deep-purple to-midnight-blue',
     'text-ghost-white shadow-lg backdrop-blur-lg',
-    'ring-2 ring-neon-green/10 ring-offset-2 ring-offset-deep-purple/50',
-    'hover:shadow-neon-green/30 hover:ring-neon-green/30',
+    'ring-1 ring-purple-400/30',
+    'hover:ring-magical-glow/50 aria-[current=page]:ring-2 aria-[current=page]:ring-magical-accent',
     'transition-all duration-500 ease-out hover:translate-x-2',
     'relative overflow-hidden',
   ],
@@ -83,24 +83,61 @@ const MenuItemComponent = memo(({ to, icon: Icon, label, isOpen, index }: MenuIt
 
 export function FloatingMenu() {
   const [isOpen, setIsOpen] = useState(false)
+  const navRef = useRef<HTMLElement>(null)
+  const toggleRef = useRef<HTMLButtonElement>(null)
+  const pathname = useLocation({ select: (location) => location.pathname })
+
+  // A navigation closes the menu.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs on route change only
+  useEffect(() => {
+    setIsOpen(false)
+  }, [pathname])
+
+  useEffect(() => {
+    if (!isOpen) return
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      setIsOpen(false)
+      toggleRef.current?.focus()
+    }
+    const onPointerDown = (event: PointerEvent) => {
+      if (!navRef.current?.contains(event.target as Node)) setIsOpen(false)
+    }
+
+    document.addEventListener('keydown', onKeyDown)
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('pointerdown', onPointerDown)
+    }
+  }, [isOpen])
 
   return (
-    <nav className="fixed left-4 top-4 sm:left-6 sm:top-6 z-50" aria-label="Main navigation">
+    <nav
+      ref={navRef}
+      className="fixed left-4 top-4 sm:left-6 sm:top-6 z-50"
+      aria-label="Main navigation"
+    >
       <button
+        ref={toggleRef}
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen}
         aria-controls="main-menu"
-        aria-label="Toggle menu"
+        aria-label={isOpen ? 'Close menu' : 'Open menu'}
         className={cn(buttonStyles.base, buttonStyles.glow, buttonStyles.size)}
       >
         <IconMenu2
+          aria-hidden="true"
           className={cn('h-6 w-6 transition-transform duration-500', { 'rotate-90': isOpen })}
         />
       </button>
 
+      {/* Closed, the links are invisible: `inert` also takes them out of the tab order. */}
       <div
         id="main-menu"
+        inert={!isOpen}
         className={cn(
           menuStyles.container,
           isOpen ? 'opacity-100 translate-x-0' : 'opacity-0 pointer-events-none -translate-x-4',

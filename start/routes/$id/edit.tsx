@@ -33,7 +33,11 @@ function RouteComponent() {
     <div className="min-h-screen w-full bg-deep-purple-900 p-4 text-white">
       <SpookyBackground />
 
-      <main className="relative mx-auto flex flex-col items-center justify-center">
+      <main
+        id="main"
+        tabIndex={-1}
+        className="relative mx-auto flex flex-col items-center justify-center pt-20 sm:pt-6"
+      >
         <h1 className="mb-8 text-center text-balance text-4xl font-magical animate-magical-glow">
           Edit Purranormal Activity
         </h1>

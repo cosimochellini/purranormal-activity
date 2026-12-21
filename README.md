@@ -24,6 +24,7 @@ Track magical mishaps and spooky shenanigans of an enchanted kitten. Built with 
 - [`AGENTS.md`](./AGENTS.md) — architecture, data flow, conventions, and how the docs are kept up to date (read by Claude Code via `CLAUDE.md`, and by Cursor/Copilot/Codex)
 - [`CONTEXT.md`](./CONTEXT.md) — domain glossary (image pipeline, queue, claim, sweeper, …)
 - [`PRODUCT.md`](./PRODUCT.md) — who the app is for, voice and accessibility bar (context for the Impeccable design skill)
+- [`DESIGN.md`](./DESIGN.md) — the visual system: tokens, fonts, surfaces, components
 - [`backlog.md`](./backlog.md) — known gaps and deferred work
 - [`wiki/manual-test.md`](./wiki/manual-test.md) — manual QA test cases
 

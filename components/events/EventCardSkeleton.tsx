@@ -7,8 +7,8 @@ interface SkeletonProps extends HTMLProps<HTMLDivElement> {
 }
 
 const baseClasses = [
-  'bg-purple-900/30 backdrop-blur-xs rounded-lg p-6',
-  'border border-purple-700/30 h-full animate-pulse',
+  'rounded-lg border border-page-edge bg-page shadow-page p-6',
+  'h-full animate-pulse',
   'flex flex-col justify-between',
 ]
 

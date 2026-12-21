@@ -24,9 +24,8 @@ export function CategorySelector({ selected, onChange, styles, iconsOnly }: Cate
   }
 
   return (
-    <div className="space-y-2" style={styles}>
-      {/* biome-ignore lint/a11y/noLabelWithoutControl: it's a label */}
-      <label className="block text-sm font-medium text-purple-200">Categories</label>
+    <fieldset className="space-y-2" style={styles}>
+      <legend className="mb-2 text-sm font-medium text-purple-200">Categories</legend>
       <div className="flex flex-wrap gap-2">
         {categories
           .map((x) => x.id)
@@ -40,7 +39,7 @@ export function CategorySelector({ selected, onChange, styles, iconsOnly }: Cate
             />
           ))}
       </div>
-    </div>
+    </fieldset>
   )
 }
 
@@ -48,7 +47,7 @@ export function CategorySelectorSkeleton() {
   return (
     <div className="flex flex-wrap gap-2">
       {range(4).map((index) => (
-        <CategoryComponent key={index} category={index} selected={false} onClick={() => {}} />
+        <CategoryComponent key={index} category={index} />
       ))}
     </div>
   )

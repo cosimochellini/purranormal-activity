@@ -195,7 +195,7 @@ export function RefinementSection({
 
   return (
     <div className="max-w-2xl sm:max-w-none mx-auto md:p-2 h-full">
-      <div className="space-y-8 bg-purple-900/30 backdrop-blur-xs rounded-2xl p-6 border border-purple-700/30 relative">
+      <div className="relative space-y-8 rounded-2xl border border-page-edge bg-page shadow-page p-6">
         <div className="space-y-3">
           <h2 className="text-3xl font-magical text-white animate-magical-glow">
             In-depth questions
@@ -256,10 +256,7 @@ export function RefinementSection({
                   )}
                 </div>
                 {fieldErrors[q.question] && fieldErrors[q.question].length > 0 && (
-                  <div
-                    className="animate-fadeIn space-y-1 mt-2"
-                    data-testid={`question-error-${q.question}`}
-                  >
+                  <div className="space-y-1 mt-2" data-testid={`question-error-${q.question}`}>
                     {fieldErrors[q.question].map((error, index) => (
                       <p
                         key={`${error}-${index}`}
@@ -293,7 +290,7 @@ export function RefinementSection({
             }}
           />
           {fieldErrors.secret && fieldErrors.secret.length > 0 && (
-            <div className="animate-fadeIn space-y-1">
+            <div className="space-y-1">
               {fieldErrors.secret.map((error, index) => (
                 <p
                   key={`${error}-${index}`}

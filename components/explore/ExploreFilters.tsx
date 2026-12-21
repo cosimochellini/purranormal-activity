@@ -44,10 +44,7 @@ export function ExploreFilters() {
   }, [searchText, filters.search, navigate])
 
   return (
-    <div className="relative rounded-xl border border-purple-700/30 bg-purple-900/30 p-6 backdrop-blur-xs">
-      {/* Magical sparkle effects */}
-      <div className="absolute inset-0 -z-10 animate-pulse bg-linear-to-r from-purple-900/10 via-fuchsia-900/10 to-purple-900/10" />
-
+    <div className="relative rounded-xl border border-page-edge bg-page shadow-page p-6">
       <div className="space-y-8">
         {/* Main filters */}
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

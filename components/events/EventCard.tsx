@@ -14,10 +14,8 @@ interface EventCardProps {
 }
 
 const cardClasses = classNames(
-  'bg-purple-900/30 backdrop-blur-xs rounded-lg p-6',
-  'hover:transform hover:scale-[1.02] transition-all duration-300',
-  'hover:shadow-[0_0_30px_rgba(168,85,247,0.3)]',
-  'border border-purple-700/30',
+  'rounded-lg border border-page-edge bg-page shadow-page p-6',
+  'transition-shadow duration-300 hover:shadow-page-lift',
   'group',
   'h-full flex flex-col justify-between',
 )
@@ -39,7 +37,7 @@ function EventCardComponent({ log, priority }: EventCardProps) {
               height={300}
               quality={75}
               log={log}
-              className="group-hover:animate-spooky-shake object-cover w-full h-full"
+              className="object-cover w-full h-full transition-transform duration-500 group-hover:scale-105"
               style={styles.image}
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
             />

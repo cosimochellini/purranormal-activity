@@ -71,10 +71,10 @@ function RouteComponent() {
 
       <SpookyBackground />
 
-      <main className="relative mx-auto max-w-4xl p-6">
+      <main id="main" tabIndex={-1} className="relative mx-auto max-w-4xl p-6 pt-20">
         <div
           className={classNames(
-            'space-y-8 rounded-2xl border border-purple-700/30 bg-purple-900/30 p-6 md:p-8 backdrop-blur-xs',
+            'space-y-8 rounded-2xl border border-page-edge bg-page shadow-page p-6 md:p-8',
           )}
         >
           <div className="space-y-4">

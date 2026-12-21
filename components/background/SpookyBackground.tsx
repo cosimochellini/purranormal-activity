@@ -9,7 +9,8 @@ function FogEffect({ className }: FogEffectProps) {
 }
 
 interface FloatingOrbProps {
-  animation: 'float-slow' | 'float-medium' | 'sparkle'
+  /** Full class name: Tailwind only generates classes it can read in the source. */
+  animation: 'animate-float-slow' | 'animate-float-medium' | 'animate-sparkle'
   className: string
   blur?: boolean
 }
@@ -18,7 +19,7 @@ function FloatingOrb({ animation, className, blur }: FloatingOrbProps) {
   return (
     <div
       className={`
-      animate-${animation}
+      ${animation}
       absolute
       ${className}
       rounded-full
@@ -30,23 +31,23 @@ function FloatingOrb({ animation, className, blur }: FloatingOrbProps) {
 
 export function SpookyBackground() {
   return (
-    <div className="absolute inset-0 pointer-events-none">
+    <div aria-hidden="true" className="absolute inset-0 overflow-hidden pointer-events-none">
       {/* Fog/Mist Effects */}
       <FogEffect className="animate-fog-slow top-0 left-0" />
       <FogEffect className="animate-fog-reverse bottom-0 right-0" />
 
       {/* Floating Orbs */}
       <FloatingOrb
-        animation="float-slow"
+        animation="animate-float-slow"
         className="top-20 left-[20%] w-4 h-4 bg-purple-400/20"
         blur
       />
       <FloatingOrb
-        animation="float-medium"
+        animation="animate-float-medium"
         className="top-40 right-[30%] w-3 h-3 bg-purple-300/20"
         blur
       />
-      <FloatingOrb animation="sparkle" className="top-60 left-[40%] w-2 h-2 bg-white/40" />
+      <FloatingOrb animation="animate-sparkle" className="top-60 left-[40%] w-2 h-2 bg-white/40" />
 
       <SpookyEyes position="top-[30%] right-[15%]" />
       <SpookyEyes position="top-[60%] left-[10%]" delay="delay-500" />
