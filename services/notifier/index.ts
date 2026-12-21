@@ -112,6 +112,7 @@ const oneChat = async (
   }
 }
 
+// fallow-ignore-next-line test-only-export -- tests build it with fake dependencies
 export const createNotifier = (overrides: Partial<NotifierDeps> = {}): Notifier => {
   const deps: NotifierDeps = {
     chatIds: overrides.chatIds ?? serverEnv.telegramChatIds,

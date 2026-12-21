@@ -75,6 +75,12 @@ const readStatus = (value: unknown): number | undefined => {
   return undefined
 }
 
+// storyForge failures are wrapped as `{ cause: { kind: AIError } }`; the
+// `validation` discriminator means the model returned unusable output for
+// this exact prompt.
+const isValidationFailure = (inner: unknown): boolean =>
+  typeof inner === 'object' && inner !== null && 'kind' in inner && inner.kind === 'validation'
+
 /**
  * Should this failure get its second attempt?
  *
@@ -93,20 +99,18 @@ const isRetryable = (cause: unknown): boolean => {
 
   const inner = cause.cause
 
-  // storyForge failures are wrapped as `{ cause: { kind: AIError } }`; the
-  // `validation` discriminator means the model returned unusable output for
-  // this exact prompt.
-  if (inner && typeof inner === 'object' && 'kind' in inner) {
-    if ((inner as { kind: unknown }).kind === 'validation') return false
-  }
+  if (isValidationFailure(inner)) return false
 
   const prose = [cause.message, inner instanceof Error ? inner.message : ''].join(' ')
   if (NON_RETRYABLE_TEXT.test(prose)) return false
 
   const status = readStatus(inner) ?? readStatus(cause)
-  if (status !== undefined && NON_RETRYABLE_STATUS.has(status)) return false
+  return status === undefined || !NON_RETRYABLE_STATUS.has(status)
+}
 
-  return true
+const isFinalFailure = (cause: unknown, attempt: number, ctx?: AttemptContext): boolean => {
+  const budgetSpent = attempt >= MAX_ATTEMPTS || (ctx?.deliveryAttempt ?? 1) >= MAX_DELIVERIES
+  return ctx?.final === true || budgetSpent || !isRetryable(cause)
 }
 
 // Decode the base64 image payload returned by AI image models. Workers
@@ -327,11 +331,8 @@ const runFor = async (
     if (!published) return { kind: 'skipped', logId, reason: 'superseded' }
     return { kind: 'success', logId }
   } catch (cause) {
-    const budgetSpent =
-      claim.attempt >= MAX_ATTEMPTS || (ctx?.deliveryAttempt ?? 1) >= MAX_DELIVERIES
-    const final = ctx?.final === true || budgetSpent || !isRetryable(cause)
     return recordFailure(deps, logId, cause, {
-      final,
+      final: isFinalFailure(cause, claim.attempt, ctx),
       attempt: claim.attempt,
       forAttempt: claim.attempt,
     })

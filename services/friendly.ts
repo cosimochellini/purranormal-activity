@@ -105,6 +105,7 @@ interface FriendlyCopy {
   fromThrown: (error: unknown) => string
 }
 
+// fallow-ignore-next-line test-only-export -- tests call it with their own messages
 export const friendlyCopy = (m: FriendlyMessages): FriendlyCopy => ({
   fromAiResult: (kind, message) => {
     if (kind === 'parse' || kind === 'validation') return m.AI_UNEXPECTED_RESPONSE

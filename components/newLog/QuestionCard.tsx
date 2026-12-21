@@ -14,20 +14,18 @@ interface OtherTextInputProps {
   value: string
   onChange: (value: string) => void
   placeholder?: string
-  className?: string
 }
 
 function OtherTextInput({
   value,
   onChange,
   placeholder = 'Specify other details...',
-  className = '',
 }: OtherTextInputProps) {
   const remainingChars = MAX_OTHER_TEXT_LENGTH - value.length
   const isValid = validateOtherText(value)
 
   return (
-    <div className={cn('space-y-2', className)}>
+    <div className="space-y-2">
       <textarea
         rows={3}
         aria-label="Your answer"

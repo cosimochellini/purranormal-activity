@@ -38,8 +38,9 @@ CI (`.github/workflows/lint.yml`) runs five jobs on PRs to `main` and pushes to 
 `pnpm generate` bump the patch version in `package.json` first; leave that bump out of
 unrelated commits.
 
-The last two need a score of at least 90: `pnpm fallow` (dead code, function size, coupling, plus at most 10%
-duplication; config in `.fallowrc.json`) and `pnpm react-doctor` (`scripts/react-doctor.mjs`). React Doctor's score
+The last two fail on any finding and on a score below 95. `pnpm fallow` (config in `.fallowrc.json`) covers dead code,
+exports only tests use, cyclomatic and cognitive complexity above 10, and duplication above 2%. `pnpm react-doctor`
+(`scripts/react-doctor.mjs`) adds the opt-in rules listed in `doctor.config.json`. React Doctor's score
 comes from its API, which receives the repo name, commit SHA, basic project metadata and the diagnostics (file paths
 included, no source files); with the API unreachable the check fails. Run the script, not the `react-doctor` binary,
 which also reports to Sentry, Axiom and Socket.dev. Fix a finding rather than turning its rule off; when the code is

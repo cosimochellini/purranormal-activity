@@ -4,20 +4,13 @@ import { useInView } from 'react-intersection-observer'
 interface IntersectionTriggerProps {
   onIntersect: () => void
   disabled?: boolean
-  rootMargin?: string
-  threshold?: number
 }
 
-export function IntersectionTrigger({
-  onIntersect,
-  disabled = false,
-  rootMargin = '0px 0px 300px 0px',
-  threshold = 0.1,
-}: IntersectionTriggerProps) {
+export function IntersectionTrigger({ onIntersect, disabled = false }: IntersectionTriggerProps) {
   const lastTriggerTime = useRef(0)
   const { ref, inView } = useInView({
-    threshold,
-    rootMargin,
+    threshold: 0.1,
+    rootMargin: '0px 0px 300px 0px',
     triggerOnce: false,
   })
 

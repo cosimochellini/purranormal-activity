@@ -88,7 +88,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Check health score and duplication with Fallow
+      - name: Check dead code, complexity, health score and duplication with Fallow
         run: pnpm fallow
 
   react-doctor:
@@ -108,5 +108,5 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Check the React Doctor score
+      - name: Check React Doctor findings and score
         run: pnpm react-doctor

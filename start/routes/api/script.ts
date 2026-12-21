@@ -48,7 +48,6 @@ export const Route = createFileRoute('/api/script')({
   server: {
     // Every attempt spends a token first, so the secret cannot be brute-forced.
     handlers: rateLimitHandlers(
-      'SECRET_LIMITER',
       defineHandlers(
         {
           POST: method<{ secret: string }, undefined, undefined, ScriptResponse>({

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { typedObjectEntries, typedObjectKeys, typedObjectValues } from './typed'
+import { typedObjectEntries, typedObjectValues } from './typed'
 
 describe('typedObjectEntries', () => {
   it('is the Object.entries function', () => {
@@ -13,21 +13,6 @@ describe('typedObjectEntries', () => {
 
   it('returns [] for an empty object', () => {
     expect(typedObjectEntries({})).toEqual([])
-  })
-})
-
-describe('typedObjectKeys', () => {
-  it('is the Object.keys function', () => {
-    expect(typedObjectKeys).toBe(Object.keys)
-  })
-
-  it('returns the same keys as Object.keys', () => {
-    const obj = { x: 'foo', y: 'bar' }
-    expect(typedObjectKeys(obj)).toEqual(['x', 'y'])
-  })
-
-  it('returns [] for an empty object', () => {
-    expect(typedObjectKeys({})).toEqual([])
   })
 })
 

@@ -22,6 +22,7 @@ interface QueueConsumerDeps {
  * Defensive body parse. A message we cannot read is acked, never retried:
  * redelivering junk just burns the budget and then the dead-letter queue.
  */
+// fallow-ignore-next-line test-only-export -- tests feed it malformed bodies
 export const parseImageJob = (body: unknown): ImageJob | null => {
   if (!body || typeof body !== 'object') return null
   const record = body as Record<string, unknown>
