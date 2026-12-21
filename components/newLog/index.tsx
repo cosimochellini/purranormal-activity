@@ -12,7 +12,7 @@ enum State {
   COMPLETED = 'completed',
 }
 
-export interface FormValues {
+interface FormValues {
   description: string
   questions: FollowUpQuestion[]
   logId: number

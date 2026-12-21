@@ -41,7 +41,7 @@ const fieldErrors = (error: z.ZodError) =>
 
 // --- list -------------------------------------------------------------------
 
-export interface LogPage {
+interface LogPage {
   logs: Awaited<ReturnType<typeof getLogs>>
   hasMore: boolean
   nextPage: number | null

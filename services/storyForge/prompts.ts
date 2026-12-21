@@ -10,7 +10,7 @@ import { APP_URL } from '@/env/public'
  * rules). Shared blocks come first and per-call values (style, id) mostly last, so the
  * provider can cache the stable prefix.
  */
-export interface PromptParts {
+interface PromptParts {
   instructions: string
   prompt: string
 }

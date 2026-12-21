@@ -19,7 +19,7 @@ const digest = (value: string) => createHash('sha256').update(value).digest()
 export const checkSecret = (input: string): boolean =>
   timingSafeEqual(digest(input.toLowerCase()), digest(serverEnv.secret))
 
-export type Limiter = 'SECRET_LIMITER' | 'REFINE_LIMITER'
+type Limiter = 'SECRET_LIMITER' | 'REFINE_LIMITER'
 
 /**
  * Spends one token of `limiter` for the caller's IP; false once the budget is

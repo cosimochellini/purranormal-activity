@@ -28,7 +28,7 @@ export const logger: Logger = {
   debug: (...args: unknown[]) => console.debug(...args),
 }
 
-export interface ScopedLoggerMeta {
+interface ScopedLoggerMeta {
   method: string
   route: string
 }

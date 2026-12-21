@@ -2,7 +2,7 @@ import type { LogStatus } from '@/data/enum/logStatus'
 import type { AIResult } from '@/services/storyForge'
 import type { Logger } from '@/utils/logger'
 
-export interface DraftLog {
+interface DraftLog {
   title: string
   description: string
   imageDescription: string | null
@@ -104,7 +104,7 @@ export interface QueuePort {
   sendBatch(jobs: readonly ImageJob[]): Promise<void>
 }
 
-export interface PendingRow {
+interface PendingRow {
   id: number
   attempts: number
 }

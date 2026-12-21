@@ -19,13 +19,13 @@ import { createInMemoryQueue, type InMemoryQueue } from './queue'
 // without any per-seam `vi.mock` of `@/drizzle`, `@/services/imageGen`,
 // `@/services/storyForge`, or `@/services/imageStore`.
 
-export interface InMemoryAiText extends AiTextPort {
+interface InMemoryAiText extends AiTextPort {
   setResult(r: AIResult<string>): void
   setThrow(err: unknown): void
   calls: Array<{ description: string }>
 }
 
-export const createInMemoryAiText = (
+const createInMemoryAiText = (
   initial: AIResult<string> = { ok: true, value: 'fake-prompt' },
 ): InMemoryAiText => {
   let result: AIResult<string> = initial
@@ -49,13 +49,13 @@ export const createInMemoryAiText = (
   }
 }
 
-export interface InMemoryAiImage extends AiImagePort {
+interface InMemoryAiImage extends AiImagePort {
   setResult(r: string): void
   setThrow(err: unknown): void
   calls: Array<{ prompt: string }>
 }
 
-export const createInMemoryAiImage = (
+const createInMemoryAiImage = (
   // 'aGVsbG8=' is the base64 of 'hello' — small, harmless, decodable by atob.
   initial = 'data:image/png;base64,aGVsbG8=',
 ): InMemoryAiImage => {
@@ -80,13 +80,13 @@ export const createInMemoryAiImage = (
   }
 }
 
-export interface InMemoryImageStore extends ImageStorePort {
+interface InMemoryImageStore extends ImageStorePort {
   snapshot(): Map<number, Uint8Array>
   setPutThrow(err: unknown): void
   setDeleteThrow(err: unknown): void
 }
 
-export const createInMemoryImageStore = (): InMemoryImageStore => {
+const createInMemoryImageStore = (): InMemoryImageStore => {
   const data = new Map<number, Uint8Array>()
   let putThrow: unknown
   let putShouldThrow = false
@@ -123,7 +123,7 @@ interface InMemoryRow extends LogRow {
   updatedAt: number
 }
 
-export interface InMemoryRepoSeed {
+interface InMemoryRepoSeed {
   id: number
   title?: string
   description?: string
@@ -135,7 +135,7 @@ export interface InMemoryRepoSeed {
   updatedAt?: number
 }
 
-export interface InMemoryLogRepository extends LogRepositoryPort {
+interface InMemoryLogRepository extends LogRepositoryPort {
   preload(rows: InMemoryRepoSeed[]): void
   rows(): InMemoryRow[]
   findRow(id: number): InMemoryRow | undefined
@@ -151,7 +151,7 @@ export interface InMemoryLogRepository extends LogRepositoryPort {
  * `now` is injectable so sweeper cutoffs are exact instead of racing the
  * wall clock.
  */
-export const createInMemoryLogRepository = (
+const createInMemoryLogRepository = (
   options: { now?: () => number } = {},
 ): InMemoryLogRepository => {
   const now = options.now ?? (() => Date.now())
@@ -339,11 +339,11 @@ export const createInMemoryLogRepository = (
   }
 }
 
-export interface RecordingEscalator extends EscalatorPort {
+interface RecordingEscalator extends EscalatorPort {
   calls: Array<{ logId: number; message: string; writeError: string }>
 }
 
-export const createRecordingEscalator = (): RecordingEscalator => {
+const createRecordingEscalator = (): RecordingEscalator => {
   const calls: RecordingEscalator['calls'] = []
   return {
     calls,
@@ -353,7 +353,7 @@ export const createRecordingEscalator = (): RecordingEscalator => {
   }
 }
 
-export interface TestPipeline {
+interface TestPipeline {
   pipeline: ImagePipeline
   aiText: InMemoryAiText
   aiImage: InMemoryAiImage

@@ -2,6 +2,7 @@
   "$schema": "./node_modules/fallow/schema.json",
   "ignorePatterns": ["worker-configuration.d.ts", "start/routeTree.gen.ts", ".claude/**"],
   "ignoreDependencies": ["@libsql/client"],
+  "ignoreExports": [{ "file": "tests/stubs/cloudflare-workers.ts", "exports": ["env"] }],
   "duplicates": { "threshold": 10 },
   "health": { "ignore": ["tests/**", "**/*.test.ts", "**/*.test.tsx"] }
 }

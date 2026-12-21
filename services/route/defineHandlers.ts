@@ -31,7 +31,7 @@ import { createScopedLogger, type Logger, type LoggerSink } from '@/utils/logger
  * Handlers never see the `Response` constructor.
  */
 
-export interface ValidationFailure {
+interface ValidationFailure {
   success: false
   errors: Record<string, string[]>
 }
@@ -40,7 +40,7 @@ export interface RouteResult<TData> {
   data: TData
 }
 
-export interface RouteContext {
+interface RouteContext {
   request: Request
   params: Record<string, string>
   log: Logger
@@ -56,7 +56,7 @@ export interface RouteContext {
  * handlers can branch and return mixed shapes (an AI failure passed through
  * bare, plus normal `{ data }` returns).
  */
-export interface MethodConfig<
+interface MethodConfig<
   TBody = undefined,
   TQuery = undefined,
   TParams = undefined,
@@ -76,7 +76,7 @@ type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
 type FrameworkCtx = { request: Request; params: Record<string, string> }
 
-export type Handlers = {
+type Handlers = {
   [M in Method]?: (ctx: FrameworkCtx) => Promise<Response>
 }
 
@@ -263,8 +263,8 @@ const readQuery = (request: Request): Record<string, string> => {
 export const defineHandlers = <C extends ConfigMapInternal>(
   config: C,
   options: DefineHandlersOptions = {},
-): { [M in Method]?: (ctx: FrameworkCtx) => Promise<Response> } => {
-  const handlers: { [M in Method]?: (ctx: FrameworkCtx) => Promise<Response> } = {}
+): Handlers => {
+  const handlers: Handlers = {}
   const routeId = options.route ?? 'unknown'
 
   for (const [methodName, methodConfigRaw] of Object.entries(config) as Array<

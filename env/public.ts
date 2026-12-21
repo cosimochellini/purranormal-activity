@@ -40,8 +40,6 @@ const resolveAppUrl = () => {
   return ''
 }
 
-export const VITE_APP_URL = resolveAppUrl()
-
-export const APP_URL = VITE_APP_URL
+export const APP_URL = resolveAppUrl()
 
 export const VITE_CLOUDFLARE_PUBLIC_URL = readPublicEnv('VITE_CLOUDFLARE_PUBLIC_URL') || ''

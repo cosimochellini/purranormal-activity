@@ -1,4 +1,4 @@
-export interface LogSubmitAnswer {
+interface LogSubmitAnswer {
   question: string
   answer: string
 }

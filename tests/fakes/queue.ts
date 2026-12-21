@@ -47,7 +47,7 @@ export const createInMemoryQueue = (): InMemoryQueue => {
   }
 }
 
-export interface FakeMessage<T> extends Message<T> {
+interface FakeMessage<T> extends Message<T> {
   acked: number
   retried: QueueRetryOptions[]
 }
@@ -77,7 +77,7 @@ export const createFakeMessage = <T>(
   return message as FakeMessage<T>
 }
 
-export interface FakeBatch<T> extends MessageBatch<T> {
+interface FakeBatch<T> extends MessageBatch<T> {
   messages: FakeMessage<T>[]
   ackedAll: number
   retriedAll: number

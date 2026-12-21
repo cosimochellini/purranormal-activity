@@ -4,7 +4,7 @@
  * photo to the chats listed in `failedPhotoChats` instead of resending
  * everything to everyone).
  */
-export interface TelegramIdPartial {
+interface TelegramIdPartial {
   /** Number of chats whose text message succeeded. */
   reachedChats: number
   /** Configured fan-out size. */

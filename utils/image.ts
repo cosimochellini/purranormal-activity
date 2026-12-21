@@ -8,7 +8,7 @@ export async function downloadImageAsBuffer(url: string) {
   return Buffer.from(arrayBuffer)
 }
 
-export type AssetLike = string | { src: string }
+type AssetLike = string | { src: string }
 
 export function toAssetSrc(asset: AssetLike) {
   return typeof asset === 'string' ? asset : asset.src

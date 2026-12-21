@@ -10,7 +10,7 @@ import type { ImageJob, ImagePipeline } from './ports'
  * under Vitest against a hand-rolled fake batch. `start/server.ts` is only the
  * wiring shim.
  */
-export interface QueueConsumerDeps {
+interface QueueConsumerDeps {
   pipeline: Pick<ImagePipeline, 'generateImageFor' | 'abandon'>
   /** Overridable so tests do not depend on the production queue names. */
   queues?: { main: string; deadLetter: string }

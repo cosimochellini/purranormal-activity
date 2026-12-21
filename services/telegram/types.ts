@@ -92,7 +92,7 @@ export interface SendMessageBody {
   reply_markup?: object
 }
 
-export interface MessageEntity {
+interface MessageEntity {
   type: string
   offset: number
   length: number
@@ -101,7 +101,7 @@ export interface MessageEntity {
   language?: string
 }
 
-export interface ReplyParameters {
+interface ReplyParameters {
   message_id: number
   chat_id?: string | number
   allow_sending_without_reply?: boolean
@@ -111,7 +111,7 @@ export interface ReplyParameters {
   quote_position?: number
 }
 
-export interface SuggestedPostParameters {
+interface SuggestedPostParameters {
   text?: string
   parse_mode?: 'HTML' | 'MarkdownV2' | 'Markdown'
   entities?: MessageEntity[]
