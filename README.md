@@ -8,7 +8,7 @@ Log what the enchanted kitten did today; AI writes it up and paints the cover.
 [![CI](https://github.com/cosimochellini/purranormal-activity/actions/workflows/lint.yml/badge.svg)](https://github.com/cosimochellini/purranormal-activity/actions/workflows/lint.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-9c4dcc)](./LICENSE)
 [![Live](https://img.shields.io/badge/live-workers.dev-f0c4ff?labelColor=1a1025)](https://purranormal-activity.grandekello.workers.dev)
-[![Node](https://img.shields.io/badge/node-26.15-6a1b9a)](./.nvmrc)
+[![Node](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fcosimochellini%2Fpurranormal-activity%2Fmain%2Fpackage.json&query=%24.engines.node&label=node&color=6a1b9a)](./.nvmrc)
 
 [Live app](https://purranormal-activity.grandekello.workers.dev) · [Features](#features) · [Quick start](#quick-start) · [Docs](#documentation)
 
@@ -85,7 +85,7 @@ Needs everything in [Requirements](#requirements).
 pnpm install
 cp .env.example .env          # fill it in: see AGENTS.md, "Environment Variables"
 pnpm exec wrangler login      # covers live in the real R2 bucket, even locally
-pnpm dev                      # http://localhost:5173
+pnpm exec vite dev            # http://localhost:5173 (`pnpm dev` also bumps the version)
 ```
 
 First time on a Cloudflare account or a fresh database? Follow [Setup](#setup) below.
