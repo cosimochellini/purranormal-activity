@@ -38,6 +38,11 @@ and `pnpm test:coverage` (50% line/branch/function/statement thresholds in
 `pnpm generate` bump the patch version in `package.json` first; leave that bump out of
 unrelated commits.
 
+UI work goes through the project-scoped [Impeccable](https://impeccable.style) skill in `.claude/skills/impeccable`:
+`/impeccable audit <page>` (or `/impeccable critique <page>`) before changing a surface, `/impeccable polish <page>` before the PR.
+Its hooks in `.claude/settings.json` run the anti-pattern detector after every edit to a UI file and once more at the end of
+the turn. Update the vendored files with `npx impeccable update`, never by hand.
+
 ## Architecture
 
 ### Directory Layout
@@ -149,6 +154,8 @@ After changing a binding or `.env.example`, run `pnpm cf-typegen` and commit the
 - `pnpm typecheck` uses `tsconfig.build.json`, which excludes tests, so test files are only type-checked by your editor.
 
 ## Design Theme
+
+Who the app is for, its voice and its accessibility bar live in [PRODUCT.md](./PRODUCT.md); read it before any UI work.
 
 Mystical, whimsical, playful fairy-tale tone: a magical kitten causes the mischief and a frightened chick witnesses it, and both recur across the UI. Night-sky palette of deep purples and blacks with glowing white/pink accents; Tailwind tokens in `start/globals.css` (`deep-purple-800/900`, `ghost-white`, `magical-glow`, `magical-gradient`, `shadow-glow`, `font-magical` = serif) plus stock Tailwind purples. Copy stays tongue-in-cheek ("No Mystical Mischief Found", "Please describe what mystical event occurred"); motion is sparkles, floating ghosts and soft glows.
 
