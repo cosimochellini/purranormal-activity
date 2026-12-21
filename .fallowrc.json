@@ -1,0 +1,7 @@
+{
+  "$schema": "./node_modules/fallow/schema.json",
+  "ignorePatterns": ["worker-configuration.d.ts", "start/routeTree.gen.ts", ".claude/**"],
+  "ignoreDependencies": ["@libsql/client"],
+  "duplicates": { "threshold": 10 },
+  "health": { "ignore": ["tests/**", "**/*.test.ts", "**/*.test.tsx"] }
+}

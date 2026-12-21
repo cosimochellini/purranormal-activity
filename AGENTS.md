@@ -38,6 +38,12 @@ and `pnpm test:coverage` (50% line/branch/function/statement thresholds in
 `pnpm generate` bump the patch version in `package.json` first; leave that bump out of
 unrelated commits.
 
+Two more checks run locally with a minimum score of 90, and are not in CI yet: `pnpm fallow` (dead code,
+complexity, duplication; config in `.fallowrc.json`) and `pnpm react-doctor` (`scripts/react-doctor.mjs`).
+React Doctor's score comes from its API, which receives the repo name, commit SHA and diagnostics (file paths
+included, no source files); with the API unreachable the check fails. Fix a finding rather than turning its rule off; when the code is
+right, suppress that one line and say why.
+
 UI work goes through the project-scoped [Impeccable](https://impeccable.style) skill in `.claude/skills/impeccable`:
 `/impeccable audit <page>` (or `/impeccable critique <page>`) before changing a surface, `/impeccable polish <page>` before the PR.
 Its hooks in `.claude/settings.json` run the anti-pattern detector after every edit to a UI file and once more at the end of
