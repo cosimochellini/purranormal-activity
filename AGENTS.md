@@ -40,8 +40,9 @@ unrelated commits.
 
 Two more checks run locally with a minimum score of 90, and are not in CI yet: `pnpm fallow` (dead code,
 complexity, duplication; config in `.fallowrc.json`) and `pnpm react-doctor` (`scripts/react-doctor.mjs`).
-React Doctor's score comes from its API, which receives the repo name, commit SHA and diagnostics (file paths
-included, no source files); with the API unreachable the check fails. Fix a finding rather than turning its rule off; when the code is
+React Doctor's score comes from its API, which receives the repo name, commit SHA, basic project metadata and the
+diagnostics (file paths included, no source files); with the API unreachable the check fails. Run the script, not
+the `react-doctor` binary, which also reports to Sentry, Axiom and Socket.dev. Fix a finding rather than turning its rule off; when the code is
 right, suppress that one line and say why.
 
 UI work goes through the project-scoped [Impeccable](https://impeccable.style) skill in `.claude/skills/impeccable`:

@@ -1,32 +1,29 @@
-// React Doctor gates on severity, not on its score, so this turns the score
-// into a threshold. The score comes from the react.doctor API: when that is
-// unreachable the score is null and the check fails rather than passing blind.
-import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+// Turns React Doctor's score into a threshold: its CLI only gates on severity.
+//
+// Uses the Node API instead of the CLI because the CLI also reports to Sentry
+// and Axiom. The only request left is the one to react.doctor that computes the
+// score; when it fails, the score is null and so the check fails too.
+import { diagnose } from 'react-doctor/api'
 
 const MIN_SCORE = 90
 
-const dir = mkdtempSync(join(tmpdir(), 'react-doctor-'))
-const reportPath = join(dir, 'report.json')
-try {
-  const args = ['--yes', '--blocking', 'none', '--json', '--json-out', reportPath]
-  const { status, error } = spawnSync('react-doctor', args, {
-    stdio: ['ignore', 'ignore', 'inherit'],
-    // `react-doctor` is a .cmd shim on Windows.
-    shell: process.platform === 'win32',
-  })
-  if (error || status !== 0) throw error ?? new Error(`react-doctor exited with ${status}`)
+const { projects } = await diagnose({
+  projects: [
+    {
+      directory: process.cwd(),
+      // Would send the dependency list to Socket.dev.
+      config: { supplyChain: { enabled: false } },
+    },
+  ],
+})
+const [project] = projects
+if (!project?.ok) throw project?.error ?? new Error('React Doctor scanned no project')
 
-  const { diagnostics, summary } = JSON.parse(readFileSync(reportPath, 'utf8'))
-  for (const { severity, filePath, line, rule, message } of diagnostics) {
-    console.log(`${severity} ${filePath}:${line} ${rule}\n  ${message}`)
-  }
-
-  const passed = summary.score !== null && summary.score >= MIN_SCORE
-  console.log(`React Doctor score: ${summary.score ?? 'unavailable'} (minimum ${MIN_SCORE})`)
-  if (!passed) process.exitCode = 1
-} finally {
-  rmSync(dir, { recursive: true, force: true })
+for (const { severity, filePath, line, rule, message } of project.diagnostics) {
+  console.log(`${severity} ${filePath}:${line} ${rule}\n  ${message}`)
 }
+for (const check of project.skippedChecks) console.log(`incomplete check: ${check}`)
+
+const score = project.score?.score ?? null
+console.log(`React Doctor score: ${score ?? 'unavailable'} (minimum ${MIN_SCORE})`)
+if (score === null || score < MIN_SCORE || project.skippedChecks.length > 0) process.exitCode = 1
