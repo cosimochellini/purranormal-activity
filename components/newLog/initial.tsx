@@ -1,6 +1,6 @@
 import { useServerFn } from '@tanstack/react-start'
 import cn from 'classnames'
-import { useState } from 'react'
+import { type FormEvent, useState } from 'react'
 import { z } from 'zod'
 import { ARRAY_LIMITS, CHARACTER_LIMITS, UI_CONFIG, VALIDATION_MESSAGES } from '@/constants'
 import { refineLog as refineLogFn } from '@/start/services/logs'
@@ -8,7 +8,6 @@ import { logger } from '../../utils/logger'
 import { Loading } from '../common/Loading'
 import { SpookyButton } from '../common/SpookyButton'
 import { SpookyCard } from '../common/SpookyCard'
-import { SpookyModal } from '../common/SpookyModal'
 import { SpookyTextarea } from '../common/SpookyTextarea'
 import type { StateSectionProps } from '.'
 
@@ -30,29 +29,25 @@ const descriptionSchema = z.object({
 
 export function InitialSection({ onNext, description: initialDescription }: StateSectionProps) {
   const [description, setDescription] = useState(initialDescription ?? '')
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const [inlineError, setInlineError] = useState<string | null>(null)
-  const [showErrorModal, setShowErrorModal] = useState(false)
+  // A problem with the text (validation) sits under the field; a failed request
+  // sits above the button, with the same button as the retry.
+  const [fieldError, setFieldError] = useState<string | null>(null)
+  const [requestError, setRequestError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const refineLog = useServerFn(refineLogFn)
 
   const remainingChars = CHARACTER_LIMITS.REFINEMENT_DESCRIPTION - description.length
 
-  const handleSubmit = async () => {
-    // Clear previous errors
-    setErrorMessage(null)
-    setInlineError(null)
-    setShowErrorModal(false)
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setFieldError(null)
+    setRequestError(null)
 
     // Client-side validation with Zod
     const validationResult = descriptionSchema.safeParse({ description })
 
     if (!validationResult.success) {
-      const firstError = validationResult.error.issues[0]?.message
-      if (firstError) {
-        setInlineError(firstError)
-        setErrorMessage(firstError)
-      }
+      setFieldError(validationResult.error.issues[0]?.message ?? null)
       return
     }
 
@@ -61,11 +56,9 @@ export function InitialSection({ onNext, description: initialDescription }: Stat
       const response = await refineLog({ data: { description: validationResult.data.description } })
 
       if (!response.success) {
-        const errorMsg =
-          response.errors.description?.at(0) ?? 'Unable to process your event description'
-        setErrorMessage(errorMsg)
-        setInlineError(errorMsg)
-        setShowErrorModal(true)
+        setFieldError(
+          response.errors.description?.at(0) ?? 'Unable to process your event description',
+        )
         logger.error('Validation errors:', response.errors)
         return
       }
@@ -76,12 +69,11 @@ export function InitialSection({ onNext, description: initialDescription }: Stat
       logger.error('Failed to refine log:', error)
       const rateLimited =
         error instanceof Error && error.message === VALIDATION_MESSAGES.TOO_MANY_ATTEMPTS
-      setErrorMessage(
+      setRequestError(
         rateLimited
           ? VALIDATION_MESSAGES.TOO_MANY_ATTEMPTS
           : 'Unable to connect to the server. Please check your connection and try again.',
       )
-      setShowErrorModal(true)
     } finally {
       setIsSubmitting(false)
     }
@@ -89,83 +81,53 @@ export function InitialSection({ onNext, description: initialDescription }: Stat
 
   const handleDescriptionChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setDescription(e.target.value)
-    // Clear errors when user types
-    if (inlineError || errorMessage) {
-      setInlineError(null)
-      setErrorMessage(null)
-    }
+    setFieldError(null)
   }
 
-  if (isSubmitting) return <Loading />
+  if (isSubmitting) return <Loading label="Conjuring a few questions…" />
 
   return (
-    <>
-      <SpookyCard>
-        <div className="space-y-4">
-          <div>
-            <SpookyTextarea
-              id="description"
-              label="Description"
-              required
-              rows={UI_CONFIG.TEXTAREA_ROWS_SMALL}
-              value={description}
-              onChange={handleDescriptionChange}
-              placeholder="Describe the paranormal occurrence..."
-              className={cn('min-h-56', {
-                'border-red-500/50': !!inlineError,
-              })}
-            />
+    <SpookyCard>
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        <p className="text-purple-200/90">
+          Tell the story in your own words. A few quick questions come next, then you save it with
+          the Secret.
+        </p>
 
-            {/* Validation errors and character counter */}
-            <div className="mt-2 space-y-1">
-              {inlineError && (
-                <div className="flex items-start gap-2 text-sm text-red-400">
-                  <span className="text-red-400">⚠</span>
-                  <span>{inlineError}</span>
-                </div>
-              )}
+        <div>
+          <SpookyTextarea
+            id="description"
+            label="What happened?"
+            required
+            rows={UI_CONFIG.TEXTAREA_ROWS_SMALL}
+            maxLength={CHARACTER_LIMITS.REFINEMENT_DESCRIPTION}
+            value={description}
+            onChange={handleDescriptionChange}
+            placeholder="Describe the paranormal occurrence..."
+            error={fieldError ?? undefined}
+            className="min-h-56"
+          />
 
-              <div className="flex justify-end text-xs">
-                <span
-                  className={cn('transition-colors duration-300', {
-                    'text-orange-400': remainingChars < 500,
-                    'text-purple-300/70': remainingChars >= 500,
-                  })}
-                >
-                  {remainingChars} characters remaining
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <SpookyButton type="button" fullWidth onClick={handleSubmit} disabled={isSubmitting}>
-            Record Supernatural Event
-          </SpookyButton>
+          <p
+            className={cn('mt-2 text-right text-xs', {
+              'text-orange-300': remainingChars < 100,
+              'text-purple-200/80': remainingChars >= 100,
+            })}
+          >
+            {remainingChars} characters left
+          </p>
         </div>
-      </SpookyCard>
 
-      {/* Error Modal */}
-      <SpookyModal
-        title="Something Went Wrong"
-        open={showErrorModal}
-        onClose={() => setShowErrorModal(false)}
-      >
-        <div className="space-y-4">
-          <p className="text-purple-200/90 leading-relaxed">{errorMessage}</p>
-          <div className="flex gap-3 justify-end mt-6">
-            <SpookyButton
-              onClick={() => setShowErrorModal(false)}
-              variant="secondary"
-              className="flex-1 sm:flex-none"
-            >
-              Dismiss
-            </SpookyButton>
-            <SpookyButton onClick={handleSubmit} className="flex-1 sm:flex-none">
-              Try Again
-            </SpookyButton>
-          </div>
-        </div>
-      </SpookyModal>
-    </>
+        {requestError && (
+          <p role="alert" className="rounded-md bg-red-950/60 p-3 text-sm text-red-200">
+            {requestError}
+          </p>
+        )}
+
+        <SpookyButton type="submit" fullWidth>
+          {requestError ? 'Try again' : 'Continue'}
+        </SpookyButton>
+      </form>
+    </SpookyCard>
   )
 }

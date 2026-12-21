@@ -3,6 +3,7 @@ import { useRouter } from '@tanstack/react-router'
 import { useServerFn } from '@tanstack/react-start'
 import cn from 'classnames'
 import { useState } from 'react'
+import { CONTENT_LANG } from '@/constants'
 import { submitLog as submitLogFn } from '@/start/services/logs'
 import type { FollowUpQuestion } from '@/types/api/log-refine'
 import { invalidateTags } from '@/utils/invalidation'
@@ -10,7 +11,6 @@ import { secretErrorMessage } from '@/utils/secret'
 import { logger } from '../../utils/logger'
 import { SpookyButton } from '../common/SpookyButton'
 import { SpookyInput } from '../common/SpookyInput'
-import { SpookyModal } from '../common/SpookyModal'
 import { RadioOption } from '../inputs/RadioOption'
 import type { StateSectionProps } from '.'
 
@@ -48,6 +48,7 @@ function OtherTextInput({
     <div className={cn('space-y-2', className)}>
       <textarea
         rows={3}
+        aria-label="Your answer"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
@@ -115,7 +116,6 @@ export function RefinementSection({
     })
     if (Object.keys(otherErrors).length > 0) {
       setFieldErrors(otherErrors)
-      setErrorMessage(Object.values(otherErrors).flat().join(', '))
       return
     }
 
@@ -194,117 +194,103 @@ export function RefinementSection({
   })
 
   return (
-    <div className="max-w-2xl sm:max-w-none mx-auto md:p-2 h-full">
-      <div className="relative space-y-8 rounded-2xl border border-page-edge bg-page shadow-page p-6">
-        <div className="space-y-3">
-          <h2 className="text-3xl font-magical text-white animate-magical-glow">
-            In-depth questions
-          </h2>
-          <p className="text-purple-200/80">
-            To help us understand the event better, we need to ask you some questions.
-          </p>
-        </div>
+    <div className="relative space-y-8 rounded-2xl border border-page-edge bg-page p-6 shadow-page">
+      <p className="text-purple-200/90">
+        Pick the answer that fits best, or skip the questions that don&apos;t apply. The more you
+        answer, the better the story and its cover.
+      </p>
 
-        <div className="space-y-6">
-          {answers.map((q) => (
-            <div
-              key={q.question}
-              className="group bg-purple-800/20 rounded-xl p-6 transition-all duration-300 hover:bg-purple-800/30 relative"
+      <div className="space-y-6">
+        {answers.map((q) => (
+          <fieldset
+            key={q.question}
+            lang={CONTENT_LANG}
+            className="relative space-y-4 rounded-xl bg-deep-purple-900/60 p-6"
+          >
+            <button
+              type="button"
+              lang="en"
+              aria-label={`Skip question: ${q.question}`}
+              onClick={() => removeQuestion(q.question)}
+              className={cn(
+                'absolute -top-3 -right-3 flex h-11 w-11 items-center justify-center rounded-full',
+                'border border-page-edge bg-page text-purple-200 shadow-page',
+                'transition-colors duration-300 hover:bg-red-900 hover:text-white',
+              )}
             >
-              <button
-                type="button"
-                onClick={() => removeQuestion(q.question)}
-                className={cn(
-                  'absolute flex items-center justify-center',
-                  '-top-3 -right-3 w-8 h-8 rounded-full',
-                  'bg-red-700/50 text-purple-200 hover:text-red-400 hover:bg-purple-700',
-                  'transition-colors duration-300 transform hover:scale-105',
-                  'focus:outline-hidden focus:ring-2 focus:ring-red-500 focus:ring-opacity-50',
-                )}
-              >
-                <IconX />
-              </button>
+              <IconX aria-hidden="true" />
+            </button>
 
-              {/* biome-ignore lint/a11y/noLabelWithoutControl: it's a label */}
-              <label className="block text-lg font-medium text-purple-100 mb-4">{q.question}</label>
-              <div className="space-y-4">
-                {q.availableAnswers.map((a) => (
-                  <RadioOption
-                    key={a}
-                    question={q.question}
-                    answer={q.answer}
-                    availableAnswer={a}
-                    onAnswerChange={handleAnswerChange}
+            <legend className="float-left mb-4 w-full pr-8 text-lg font-medium text-purple-100">
+              {q.question}
+            </legend>
+            <div className="clear-both space-y-4">
+              {q.availableAnswers.map((a) => (
+                <RadioOption
+                  key={a}
+                  question={q.question}
+                  answer={q.answer}
+                  availableAnswer={a}
+                  onAnswerChange={handleAnswerChange}
+                />
+              ))}
+              <RadioOption
+                key={OTHER_OPTION}
+                question={q.question}
+                answer={q.answer}
+                availableAnswer={OTHER_OPTION}
+                onAnswerChange={handleAnswerChange}
+              />
+              {isOtherOption(q.answer) && (
+                <div className="ml-8">
+                  <OtherTextInput
+                    value={q.otherText ?? ''}
+                    onChange={(value) => handleOtherTextChange(q.question, value)}
+                    placeholder="Specify other details..."
                   />
-                ))}
-                <div className="space-y-4">
-                  <RadioOption
-                    key={OTHER_OPTION}
-                    question={q.question}
-                    answer={q.answer}
-                    availableAnswer={OTHER_OPTION}
-                    onAnswerChange={handleAnswerChange}
-                  />
-                  {isOtherOption(q.answer) && (
-                    <div className="ml-8">
-                      <OtherTextInput
-                        value={q.otherText ?? ''}
-                        onChange={(value) => handleOtherTextChange(q.question, value)}
-                        placeholder="Specify other details..."
-                      />
-                    </div>
-                  )}
                 </div>
-                {fieldErrors[q.question] && fieldErrors[q.question].length > 0 && (
-                  <div className="space-y-1 mt-2" data-testid={`question-error-${q.question}`}>
-                    {fieldErrors[q.question].map((error, index) => (
-                      <p
-                        key={`${error}-${index}`}
-                        className="text-sm text-red-400 flex items-start gap-2"
-                      >
-                        <span className="text-red-400">⚠</span>
-                        <span>{error}</span>
-                      </p>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="space-y-2">
-          <SpookyInput
-            id="secret"
-            label="Secret"
-            type="password"
-            value={secret}
-            onChange={(e) => {
-              setSecret(e.target.value)
-              // Clear secret-specific errors when user types
-              if (fieldErrors.secret) {
-                setFieldErrors((prev) => {
-                  const { secret, ...rest } = prev
-                  return rest
-                })
-              }
-            }}
-          />
-          {fieldErrors.secret && fieldErrors.secret.length > 0 && (
-            <div className="space-y-1">
-              {fieldErrors.secret.map((error, index) => (
+              )}
+              {fieldErrors[q.question]?.map((error) => (
                 <p
-                  key={`${error}-${index}`}
-                  className="text-sm text-red-400 flex items-start gap-2"
+                  key={error}
+                  lang="en"
+                  className="text-sm text-red-300"
+                  data-testid={`question-error-${q.question}`}
                 >
-                  <span className="text-red-400">⚠</span>
-                  <span>{error}</span>
+                  {error}
                 </p>
               ))}
             </div>
-          )}
-        </div>
+          </fieldset>
+        ))}
+      </div>
 
-        <div className="flex flex-col sm:flex-row gap-4 mt-6">
+      <div className="space-y-2">
+        <SpookyInput
+          id="secret"
+          label="Secret"
+          type="password"
+          autoComplete="current-password"
+          value={secret}
+          error={fieldErrors.secret?.join(' ')}
+          onChange={(e) => {
+            setSecret(e.target.value)
+            if (fieldErrors.secret) {
+              setFieldErrors(({ secret: _secret, ...rest }) => rest)
+            }
+          }}
+        />
+        <p className="text-sm text-purple-200/80">The shared secret word that lets you save.</p>
+      </div>
+
+      {errorMessage && (
+        <p role="alert" className="rounded-md bg-red-950/60 p-3 text-sm text-red-200">
+          {errorMessage}
+        </p>
+      )}
+
+      <div className="space-y-2">
+        <div className="flex flex-col gap-4 sm:flex-row">
           <SpookyButton onClick={onPrevious} disabled={isSubmitting} variant="secondary">
             Back
           </SpookyButton>
@@ -318,34 +304,12 @@ export function RefinementSection({
             Save event
           </SpookyButton>
         </div>
-
-        <div className="absolute -top-4 left-1/4 h-2 w-2 animate-sparkle rounded-full bg-purple-300/80 blur-[1px]" />
-        <div className="absolute -bottom-2 right-1/3 h-2 w-2 animate-sparkle delay-300 rounded-full bg-purple-300/80 blur-[1px]" />
-        <div className="absolute top-1/2 -right-4 h-2 w-2 animate-sparkle delay-700 rounded-full bg-purple-300/80 blur-[1px]" />
+        {!allAnswersFilled && (
+          <p className="text-center text-sm text-purple-200/80">
+            Answer or skip every question to save.
+          </p>
+        )}
       </div>
-
-      {/* Error Modal */}
-      <SpookyModal
-        title="Something Went Wrong"
-        open={!!errorMessage}
-        onClose={() => setErrorMessage(undefined)}
-      >
-        <div className="space-y-4">
-          <p className="text-purple-200/90 leading-relaxed">{errorMessage}</p>
-          <div className="flex gap-3 justify-end mt-6">
-            <SpookyButton
-              onClick={() => setErrorMessage(undefined)}
-              variant="secondary"
-              className="flex-1 sm:flex-none"
-            >
-              Dismiss
-            </SpookyButton>
-            <SpookyButton onClick={handleSubmit} className="flex-1 sm:flex-none">
-              Try Again
-            </SpookyButton>
-          </div>
-        </div>
-      </SpookyModal>
     </div>
   )
 }
