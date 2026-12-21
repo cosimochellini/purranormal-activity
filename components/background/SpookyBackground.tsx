@@ -49,8 +49,8 @@ export function SpookyBackground() {
       />
       <FloatingOrb animation="animate-sparkle" className="top-60 left-[40%] w-2 h-2 bg-white/40" />
 
-      <SpookyEyes position="top-[30%] right-[15%]" />
-      <SpookyEyes position="top-[60%] left-[10%]" delay="delay-500" />
+      <SpookyEyes position="top-[22%] right-2 sm:top-[30%] sm:right-[15%]" />
+      <SpookyEyes position="top-[58%] left-2 sm:top-[60%] sm:left-[10%]" delay="delay-500" />
     </div>
   )
 }

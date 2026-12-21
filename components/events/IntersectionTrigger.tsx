@@ -37,9 +37,6 @@ export function IntersectionTrigger({
       ref={ref}
       className="h-10 w-full flex items-center justify-center"
       data-testid="intersection-trigger"
-    >
-      {/* Visual indicator for debugging (can be removed in production) */}
-      {process.env.NODE_ENV === 'development' && <div className="h-px bg-purple-500/20 w-full" />}
-    </div>
+    />
   )
 }

@@ -31,9 +31,14 @@ export function InfiniteEvents({ initialLogs, initialLimit }: InfiniteEventsProp
         ))}
       </div>
 
+      {/* Announced once per change: a screen reader hears when more sightings arrive. */}
+      <p role="status" className="sr-only">
+        {isLoading ? 'Loading more sightings…' : hasMore ? '' : 'All sightings loaded.'}
+      </p>
+
       {/* Loading area */}
       {shouldShowLoadingArea && (
-        <div className="space-y-6">
+        <div className="space-y-6" aria-hidden="true">
           {/* Intersection observer trigger - only show when we can actually load more */}
           {shouldShowIntersectionTrigger && (
             <IntersectionTrigger

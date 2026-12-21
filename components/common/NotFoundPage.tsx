@@ -16,7 +16,7 @@ export function NotFoundPage() {
         className="relative mx-auto flex max-w-2xl flex-col items-center justify-center gap-8 pt-20 text-center"
       >
         <h1 className="text-balance text-6xl font-magical animate-magical-glow">
-          <code>404</code>
+          404 <span className="sr-only">– page not found</span>
         </h1>
 
         <p className="text-balance text-xl text-purple-200/80">
@@ -32,7 +32,7 @@ export function NotFoundPage() {
 
           <img
             src={toAssetSrc(errorImage)}
-            alt="404 Error"
+            alt=""
             className="rounded-lg object-contain w-full h-full"
             loading="eager"
           />

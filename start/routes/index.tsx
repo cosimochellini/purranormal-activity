@@ -35,7 +35,7 @@ function RouteComponent() {
   const logs = Route.useLoaderData()
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-deep-purple-900 p-8 pb-20 text-white sm:p-20">
+    <div className="relative min-h-screen overflow-hidden bg-deep-purple-900 px-4 pt-8 pb-20 text-white sm:p-20">
       <SpookyBackground />
 
       <main
