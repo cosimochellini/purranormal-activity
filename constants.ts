@@ -22,7 +22,7 @@ export const CHARACTER_LIMITS = {
   GENERATED_TITLE: 60,
   /** Maximum characters for generated descriptions */
   GENERATED_DESCRIPTION: 550,
-  /** Maximum characters for image prompts */
+  /** Maximum WORDS (not characters) for AI-written image prompts */
   IMAGE_PROMPT: 200,
   /** Maximum characters for telegram description */
   TELEGRAM_DESCRIPTION: 500,

@@ -12,7 +12,7 @@ vi.mock('@ai-sdk/openai', () => {
 })
 
 import { createStoryForge } from './index'
-import type { CategoriesPort, LlmPort } from './types'
+import type { CategoriesPort, LlmCall, LlmPort } from './types'
 
 const sampleCategories: Category[] = [
   { id: 1, name: 'magic', icon: '✨', createdAt: 1, updatedAt: 1 },
@@ -20,21 +20,37 @@ const sampleCategories: Category[] = [
 ]
 
 interface RecordingLlm extends LlmPort {
-  calls: { model: string; prompt: string }[]
+  calls: LlmCall[]
 }
 
-const recordingLlm = (responses: string[] = []): RecordingLlm => {
-  const calls: { model: string; prompt: string }[] = []
+// `text` answers with the next string; `object` validates the next value against
+// the schema and answers `null` on a mismatch, as the real adapter does.
+const recordingLlm = (responses: unknown[] = []): RecordingLlm => {
+  const calls: LlmCall[] = []
   let i = 0
   return {
     calls,
-    async text(opts) {
-      calls.push(opts)
+    async text({ model, instructions, prompt }) {
+      calls.push({ model, instructions, prompt })
       const next = responses[i++]
-      return next === undefined ? '' : next
+      return typeof next === 'string' ? next : ''
+    },
+    async object({ schema, model, instructions, prompt }) {
+      calls.push({ model, instructions, prompt })
+      const parsed = schema.safeParse(responses[i++])
+      return parsed.success ? parsed.data : null
     },
   }
 }
+
+const throwingLlm = (error: unknown): LlmPort => ({
+  text: async () => {
+    throw error
+  },
+  object: async () => {
+    throw error
+  },
+})
 
 interface FakeCategoriesPort extends CategoriesPort {
   fetched: number
@@ -82,9 +98,9 @@ beforeEach(() => {
 // ---------- questions ----------
 
 describe('storyForge.questions', () => {
-  it('returns ok:true with parsed array on valid response', async () => {
+  it('returns ok:true with the questions on a valid object', async () => {
     const llm = recordingLlm([
-      JSON.stringify([{ question: 'Where?', availableAnswers: ['Home', 'Park'] }]),
+      { questions: [{ question: 'Where?', availableAnswers: ['Home', 'Park'] }] },
     ])
     const sf = createStoryForge({ categories: fakeCategoriesPort(), llm, randomStyle: fakeStyle })
     const r = await sf.questions('event')
@@ -93,10 +109,30 @@ describe('storyForge.questions', () => {
       value: [{ question: 'Where?', availableAnswers: ['Home', 'Park'] }],
     })
     expect(llm.calls[0]?.model).toBe('gpt-6-luna')
+    expect(llm.calls[0]?.prompt).toBe('<descrizione>\nevent\n</descrizione>')
   })
 
-  it('returns ok:false error:parse on invalid JSON', async () => {
-    const llm = recordingLlm(['not-json'])
+  it('caps questions and answers at the configured limits', async () => {
+    const answers = ['a', 'b', 'c', 'd', 'e', 'f', 'g']
+    const llm = recordingLlm([
+      {
+        questions: Array.from({ length: 8 }, (_, n) => ({
+          question: `Q${n}`,
+          availableAnswers: answers,
+        })),
+      },
+    ])
+    const sf = createStoryForge({ categories: fakeCategoriesPort(), llm, randomStyle: fakeStyle })
+    const r = await sf.questions('event')
+    expect(r.ok).toBe(true)
+    if (r.ok) {
+      expect(r.value).toHaveLength(5)
+      expect(r.value[0]?.availableAnswers).toHaveLength(5)
+    }
+  })
+
+  it('returns ok:false error:parse when no object matches the schema', async () => {
+    const llm = recordingLlm([{ questions: [{ question: 'Where?', availableAnswers: 'Home' }] }])
     const sf = createStoryForge({ categories: fakeCategoriesPort(), llm, randomStyle: fakeStyle })
     const r = await sf.questions('event')
     expect(r.ok).toBe(false)
@@ -106,58 +142,37 @@ describe('storyForge.questions', () => {
     }
   })
 
-  it('returns ok:false error:validation on shape mismatch', async () => {
-    const llm = recordingLlm([JSON.stringify([{ question: 'Where?', availableAnswers: 'Home' }])])
-    const sf = createStoryForge({ categories: fakeCategoriesPort(), llm, randomStyle: fakeStyle })
-    const r = await sf.questions('event')
-    expect(r.ok).toBe(false)
-    if (!r.ok) expect(r.error).toBe('validation')
-  })
-
   it('returns ok:false error:model when llm throws Error', async () => {
-    const llm: LlmPort = {
-      async text() {
-        throw new Error('rate limit')
-      },
-    }
-    const sf = createStoryForge({ categories: fakeCategoriesPort(), llm, randomStyle: fakeStyle })
+    const sf = createStoryForge({
+      categories: fakeCategoriesPort(),
+      llm: throwingLlm(new Error('rate limit')),
+      randomStyle: fakeStyle,
+    })
     const r = await sf.questions('event')
     expect(r).toEqual({ ok: false, error: 'model', message: 'rate limit' })
   })
 
   it('handles non-Error throws (string) with a printable message', async () => {
-    const llm: LlmPort = {
-      async text() {
-        // biome-ignore lint/suspicious/noExplicitAny: testing non-Error throws
-        throw 'oops' as any
-      },
-    }
     const r = await createStoryForge({
       categories: fakeCategoriesPort(),
-      llm,
+      llm: throwingLlm('oops'),
       randomStyle: fakeStyle,
     }).questions('e')
     expect(r).toEqual({ ok: false, error: 'model', message: 'oops' })
   })
 
   it('handles non-Error throws (undefined) with a printable message', async () => {
-    const llm: LlmPort = {
-      async text() {
-        // biome-ignore lint/suspicious/noExplicitAny: testing non-Error throws
-        throw undefined as any
-      },
-    }
     const r = await createStoryForge({
       categories: fakeCategoriesPort(),
-      llm,
+      llm: throwingLlm(undefined),
       randomStyle: fakeStyle,
     }).questions('e')
     expect(r.ok).toBe(false)
     if (!r.ok) expect(typeof r.message).toBe('string')
   })
 
-  it('treats empty llm response as JSON "[]" → ok:true with empty array', async () => {
-    const llm = recordingLlm([''])
+  it('accepts an empty question list', async () => {
+    const llm = recordingLlm([{ questions: [] }])
     const sf = createStoryForge({ categories: fakeCategoriesPort(), llm, randomStyle: fakeStyle })
     const r = await sf.questions('event')
     expect(r).toEqual({ ok: true, value: [] })
@@ -169,12 +184,12 @@ describe('storyForge.questions', () => {
 describe('storyForge.logDetails', () => {
   it('returns ok:true on a valid response', async () => {
     const llm = recordingLlm([
-      JSON.stringify({
+      {
         title: 'T',
         description: 'D',
         categories: [{ id: 1, name: 'magic' }],
         imageDescription: 'I',
-      }),
+      },
     ])
     const sf = createStoryForge({ categories: fakeCategoriesPort(), llm, randomStyle: fakeStyle })
     const r = await sf.logDetails('event', [{ question: 'Q', answer: 'A' }])
@@ -186,32 +201,43 @@ describe('storyForge.logDetails', () => {
     expect(llm.calls[0]?.model).toBe('gpt-6.1-terra')
   })
 
-  it('returns ok:false error:parse on invalid JSON', async () => {
-    const llm = recordingLlm(['not-json'])
+  it('returns ok:false error:parse when no object matches the schema', async () => {
+    const llm = recordingLlm([{ title: '', description: 1, categories: [] }])
     const sf = createStoryForge({ categories: fakeCategoriesPort(), llm, randomStyle: fakeStyle })
     const r = await sf.logDetails('event', [])
     expect(r.ok).toBe(false)
     if (!r.ok) expect(r.error).toBe('parse')
   })
 
-  it('returns ok:false error:validation on missing fields', async () => {
-    const llm = recordingLlm([JSON.stringify({ title: '', description: 1, categories: [] })])
+  it('drops blank answers from the prompt and caps categories', async () => {
+    const llm = recordingLlm([
+      {
+        title: 'T',
+        description: 'D',
+        categories: [1, 2, 1, 2, 1].map((id) => ({ id, name: 'x' })),
+        imageDescription: 'I',
+      },
+    ])
     const sf = createStoryForge({ categories: fakeCategoriesPort(), llm, randomStyle: fakeStyle })
-    const r = await sf.logDetails('event', [])
-    expect(r.ok).toBe(false)
-    if (!r.ok) expect(r.error).toBe('validation')
+    const r = await sf.logDetails('event', [
+      { question: 'Kept?', answer: 'yes' },
+      { question: 'Skipped?', answer: '  ' },
+    ])
+    expect(llm.calls[0]?.prompt).toContain('- Kept? → yes')
+    expect(llm.calls[0]?.prompt).not.toContain('Skipped?')
+    expect(r.ok && r.value.categories).toHaveLength(4)
   })
 
   it('returns ok:false error:validation when AI returns structurally-typed but empty strings', async () => {
     // Even if every field is the right TYPE, blank strings would corrupt the
     // log row — the validation rejects them so submit.ts cannot insert garbage.
     const llm = recordingLlm([
-      JSON.stringify({
-        title: '',
+      {
+        title: ' ',
         description: '',
         imageDescription: '',
         categories: [],
-      }),
+      },
     ])
     const sf = createStoryForge({ categories: fakeCategoriesPort(), llm, randomStyle: fakeStyle })
     const r = await sf.logDetails('event', [])
@@ -237,11 +263,7 @@ describe('storyForge.logDetails', () => {
   it('returns ok:false error:model when llm throws', async () => {
     const sf = createStoryForge({
       categories: fakeCategoriesPort(),
-      llm: {
-        async text() {
-          throw new Error('OpenAI exploded')
-        },
-      },
+      llm: throwingLlm(new Error('OpenAI exploded')),
       randomStyle: fakeStyle,
     })
     const r = await sf.logDetails('event', [])
@@ -271,11 +293,7 @@ describe('storyForge.imagePrompt', () => {
   it('returns ok:false error:model when llm throws', async () => {
     const sf = createStoryForge({
       categories: fakeCategoriesPort(),
-      llm: {
-        async text() {
-          throw new Error('timeout')
-        },
-      },
+      llm: throwingLlm(new Error('timeout')),
       randomStyle: fakeStyle,
     })
     const r = await sf.imagePrompt('event')
@@ -305,11 +323,7 @@ describe('storyForge.telegramMessage', () => {
   it('returns ok:false error:model when llm throws', async () => {
     const sf = createStoryForge({
       categories: fakeCategoriesPort(),
-      llm: {
-        async text() {
-          throw new Error('telegram model down')
-        },
-      },
+      llm: throwingLlm(new Error('telegram model down')),
       randomStyle: fakeStyle,
     })
     const r = await sf.telegramMessage(sampleLog)
@@ -338,12 +352,7 @@ describe('storyForge.categories', () => {
   it('reuses the same cache the prompt path uses', async () => {
     const cats = fakeCategoriesPort()
     const llm = recordingLlm([
-      JSON.stringify({
-        title: 'a',
-        description: 'b',
-        categories: [],
-        imageDescription: 'c',
-      }),
+      { title: 'a', description: 'b', categories: [], imageDescription: 'c' },
     ])
     const sf = createStoryForge({ categories: cats, llm, randomStyle: fakeStyle })
 
@@ -361,8 +370,8 @@ describe('categories cache lifecycle (via storyForge)', () => {
   it('calls categories.all() with cache reuse across multiple logDetails invocations', async () => {
     const cats = fakeCategoriesPort()
     const llm = recordingLlm([
-      JSON.stringify({ title: 'a', description: 'b', categories: [], imageDescription: 'c' }),
-      JSON.stringify({ title: 'd', description: 'e', categories: [], imageDescription: 'f' }),
+      { title: 'a', description: 'b', categories: [], imageDescription: 'c' },
+      { title: 'd', description: 'e', categories: [], imageDescription: 'f' },
     ])
     const sf = createStoryForge({ categories: cats, llm, randomStyle: fakeStyle })
 
@@ -380,84 +389,51 @@ describe('categories cache lifecycle (via storyForge)', () => {
 
 describe('prompt snapshots', () => {
   it('CREATE_QUESTIONS_PROMPT', async () => {
-    const llm = recordingLlm(['[]'])
+    const llm = recordingLlm([{ questions: [] }])
     const sf = createStoryForge({ categories: fakeCategoriesPort(), llm, randomStyle: fakeStyle })
     await sf.questions('Spooky kitten event')
-    expect(llm.calls[0]?.prompt).toMatchInlineSnapshot(`
-      "
-        
-        - Contesto Generale:
-          Sei un investigatore paranormale esperto con oltre 30 anni di esperienza specializzato nel fenomeni soprannaturali, magici e felini.
-          Un piccolo pulcino coraggioso ti ha chiesto aiuto per investigare strani eventi paranormali causati dalla sua amata gattina strega.
+    expect(llm.calls[0]).toMatchInlineSnapshot(`
+      {
+        "instructions": "## Voce
+      Sei un investigatore del paranormale con trent'anni di carriera: serio, meticoloso, un po' teatrale. Redigi rapporti d'avvistamento sugli eventi causati dalla micio strega. L'umorismo nasce dal contrasto tra il tuo registro da verbale ufficiale e l'assurdità di quello che documenti: racconta con faccia seria, senza ammiccare al lettore.
+      - Scrivi in italiano corretto e naturale, frasi brevi e concrete.
+      - Conserva i luoghi, i negozi, i marchi e le serie TV citati dal testimone: sono parte della battuta.
+      - Racconta solo ciò che il testimone ha descritto: non inventare eventi nuovi.
+      - Al massimo un doppio senso leggero, mai esplicito.
 
-        - Relazione:
-          La micio e il pulcino vivono insieme in una relazione amorevole ma caotica.
-          C'è tensione (anche sessuale) perché la magia incontrollata della gattina crea situazioni complicate,
-          e i suoi istinti felini a volte fanno preoccupare il pulcino di essere accidentalmente mangiato.
+      ## Personaggi
+      1. La micio strega ("LEI"): una giovane gattina nera con un cappello da strega viola e ipnotici occhi verdi. Ha grandi poteri magici ma non li controlla mai del tutto: è lei a causare ogni evento paranormale, di solito con conseguenze buffe. Chiamala "micio", "micietto", "streghetta", "micio strega" o "piccola maga".
+      2. Il pulcino coraggioso ("LUI"): un piccolo pulcino giallo, senza poteri, terrorizzato e insieme affascinato dalla magia della micio. La ama con tutto il cuore e cerca sempre di aiutarla, di solito peggiorando le cose; le sue reazioni sono esagerate e tenere. Chiamalo "pulcino", "cosetto", "sbriciolato", "fagiolino" o "pulcino coraggioso".
 
-        - Istruzioni:
-          - Usa un linguaggio conciso e chiaro con un tocco di umorismo stravagante e dolce.
-          - Includi riferimenti specifici a luoghi, negozi, o serie TV, presenti nella descrizione del pulcino, per rendere la storia più vivida e riconoscibile.
+      Vivono insieme come una coppia affettuosa e caotica: complicità, piccoli dispetti, magia che sfugge di mano. Gag ricorrente, da usare solo ogni tanto e solo nei testi (mai nelle immagini): ogni tanto la micio guarda il pulcino come se fosse uno spuntino.
 
+      ## Compito
+      Un testimone ti ha descritto un evento paranormale (tag <descrizione>). Prima di scrivere il rapporto lo interroghi: prepara fino a 5 domande a scelta multipla che facciano emergere i dettagli mancanti per un racconto divertente e una copertina chiara.
 
-        
-          1) "LEI" — Micio Strega:
-             - Una giovane gattina nera con cappello viola e occhi verdi ipnotici che causa questi eventi paranormali.
-             - Ha molti poteri magici sovrannaturali ma non riesce a controllarli completamente, spesso con conseguenze buffe.
-             - Vive con il Pulcino, un piccolo pulcino giallo che ama teneramente ma che potrebbe accidentalmente mangiare un giorno a causa dei suoi istinti felini.
-             - Chiamala sempre "micio", "micietto", "streghetta", "micio strega", o "piccola maga".
-        
+      Domande:
+      - Ogni domanda nomina un elemento concreto della descrizione (un oggetto, un luogo, un gesto): "Cosa è successo al frullatore dopo l'incantesimo?", non "Cosa è successo dopo?".
+      - Non chiedere ciò che la descrizione dice già.
+      - Niente domande da fotografo (ora del giorno, luce, meteo) a meno che non siano decisive per questo evento.
+      - Copri, se mancano: cosa voleva ottenere la micio con la magia, come ha reagito il pulcino, cosa è andato storto o quali conseguenze sono rimaste, un dettaglio visivo chiave della scena.
+      - Scrivi in terza persona ("la micio", "il pulcino"): a rispondere può essere chiunque.
+      - Massimo 90 caratteri per domanda.
 
-        
-          2) "LUI" — Il Pulcino Coraggioso:
-             - Un piccolo pulcino giallo costantemente terrorizzato ma anche affascinato da questi eventi paranormali.
-             - Non ha poteri paranormali ed è completamente ammaliato e spaventato dalla magia caotica del Micio.
-             - Nonostante sia spaventato, ama la gattina con tutto il cuore e cerca sempre di aiutarla (di solito peggiorando le cose).
-             - Le sue reazioni sono spesso esagerate e adorabili.
-             - Chiamalo sempre "pulcino", "cosetto", "sbriciolato", "fagiolino" o "pulcino coraggioso".
-        
-
-        La descrizione del pulcino dell'attività paranormale è:
-        "Spooky kitten event"
-
-        Devi generare FINO a 5 domande di follow-up in italiano, ognuna progettata per estrarre dettagli che arricchiranno la storia,
-         rendendola più completa, più chiara visualmente e coinvolgente.
-         Queste domande dovrebbero aiutare a creare uno scenario più ricco sia per la narrativa che per la generazione di immagini, tramite AI.
-
-        **Aree prioritarie da esplorare:**
-        - **Reazioni dei Personaggi**: Come ha reagito il pulcino? Come appariva la gattina durante/dopo la magia?
-        - **Incidenti Magici**: La magia è andata storta in qualche modo? Ci sono stati effetti collaterali inaspettati?
-        - **Dettagli dell'Ambientazione**: Posizione specifica, ora del giorno, illuminazione, oggetti presenti
-
-        **Linee Guida per le Domande:**
-        - Chiedi dettagli visivi che renderebbero l'immagine più chiara e carina
-        - Includi domande sulle espressioni e il linguaggio del corpo dei personaggi
-        - Esplora le conseguenze o gli effetti dell'evento magico
-
-
-        Ogni domanda dovrebbe avere 3-5 risposte brevi e varie in italiano che portino ad avere una chiara generazione dell'immagine dell'accaduto.
-
-        Il tuo output deve essere RIGOROSAMENTE JSON valido—nessun testo extra o markdown. Usa esattamente questa struttura:
-
-        [
-          {
-            question: string, // MAX 90 caratteri
-            availableAnswers: string[] // MAX 5 risposte, MAX 120 caratteri per risposta
-          },
-          ...
-        ]
-      "
+      Risposte (availableAnswers):
+      - Da 3 a 5 risposte per domanda, massimo 120 caratteri ciascuna.
+      - Concrete e specifiche per questo evento, diverse tra loro: niente varianti della stessa idea.
+      - Almeno una plausibile e almeno una assurda e divertente.
+      - Niente "Altro", "Non so" o "Nessuna delle precedenti": l'interfaccia aggiunge già una risposta libera.",
+        "model": "gpt-6-luna",
+        "prompt": "<descrizione>
+      Spooky kitten event
+      </descrizione>",
+      }
     `)
   })
 
   it('GENERATE_LOG_DETAILS_PROMPT', async () => {
     const llm = recordingLlm([
-      JSON.stringify({
-        title: 't',
-        description: 'd',
-        categories: [],
-        imageDescription: 'i',
-      }),
+      { title: 't', description: 'd', categories: [], imageDescription: 'i' },
     ])
     const sf = createStoryForge({
       categories: fakeCategoriesPort([
@@ -469,98 +445,58 @@ describe('prompt snapshots', () => {
     await sf.logDetails('A purple kitten teleported the chick', [
       { question: 'Where?', answer: 'Kitchen' },
     ])
-    expect(llm.calls[0]?.prompt).toMatchInlineSnapshot(`
-      "
-        
-        - Contesto Generale:
-          Sei un investigatore paranormale esperto con oltre 30 anni di esperienza specializzato nel fenomeni soprannaturali, magici e felini.
-          Un piccolo pulcino coraggioso ti ha chiesto aiuto per investigare strani eventi paranormali causati dalla sua amata gattina strega.
+    expect(llm.calls[0]).toMatchInlineSnapshot(`
+      {
+        "instructions": "## Voce
+      Sei un investigatore del paranormale con trent'anni di carriera: serio, meticoloso, un po' teatrale. Redigi rapporti d'avvistamento sugli eventi causati dalla micio strega. L'umorismo nasce dal contrasto tra il tuo registro da verbale ufficiale e l'assurdità di quello che documenti: racconta con faccia seria, senza ammiccare al lettore.
+      - Scrivi in italiano corretto e naturale, frasi brevi e concrete.
+      - Conserva i luoghi, i negozi, i marchi e le serie TV citati dal testimone: sono parte della battuta.
+      - Racconta solo ciò che il testimone ha descritto: non inventare eventi nuovi.
+      - Al massimo un doppio senso leggero, mai esplicito.
 
-        - Relazione:
-          La micio e il pulcino vivono insieme in una relazione amorevole ma caotica.
-          C'è tensione (anche sessuale) perché la magia incontrollata della gattina crea situazioni complicate,
-          e i suoi istinti felini a volte fanno preoccupare il pulcino di essere accidentalmente mangiato.
+      ## Personaggi
+      1. La micio strega ("LEI"): una giovane gattina nera con un cappello da strega viola e ipnotici occhi verdi. Ha grandi poteri magici ma non li controlla mai del tutto: è lei a causare ogni evento paranormale, di solito con conseguenze buffe. Chiamala "micio", "micietto", "streghetta", "micio strega" o "piccola maga".
+      2. Il pulcino coraggioso ("LUI"): un piccolo pulcino giallo, senza poteri, terrorizzato e insieme affascinato dalla magia della micio. La ama con tutto il cuore e cerca sempre di aiutarla, di solito peggiorando le cose; le sue reazioni sono esagerate e tenere. Chiamalo "pulcino", "cosetto", "sbriciolato", "fagiolino" o "pulcino coraggioso".
 
-        - Istruzioni:
-          - Usa un linguaggio conciso e chiaro con un tocco di umorismo stravagante e dolce.
-          - Includi riferimenti specifici a luoghi, negozi, o serie TV, presenti nella descrizione del pulcino, per rendere la storia più vivida e riconoscibile.
+      Vivono insieme come una coppia affettuosa e caotica: complicità, piccoli dispetti, magia che sfugge di mano. Gag ricorrente, da usare solo ogni tanto e solo nei testi (mai nelle immagini): ogni tanto la micio guarda il pulcino come se fosse uno spuntino.
 
+      ## Compito
+      Scrivi il rapporto d'avvistamento dell'evento descritto dal testimone (tag <descrizione>). Le risposte del suo interrogatorio (tag <risposte>) aggiungono dettagli: usale come contesto secondario, la descrizione resta il centro.
 
-        
-          1) "LEI" — Micio Strega:
-             - Una giovane gattina nera con cappello viola e occhi verdi ipnotici che causa questi eventi paranormali.
-             - Ha molti poteri magici sovrannaturali ma non riesce a controllarli completamente, spesso con conseguenze buffe.
-             - Vive con il Pulcino, un piccolo pulcino giallo che ama teneramente ma che potrebbe accidentalmente mangiare un giorno a causa dei suoi istinti felini.
-             - Chiamala sempre "micio", "micietto", "streghetta", "micio strega", o "piccola maga".
-        
+      title: titolo da giornale scandalistico del paranormale, massimo 60 caratteri. Un verbo d'azione e un dettaglio concreto dell'evento. Esempio di tono: "Micio trasforma il frullatore in un portale: pulcino sotto shock".
 
-        
-          2) "LUI" — Il Pulcino Coraggioso:
-             - Un piccolo pulcino giallo costantemente terrorizzato ma anche affascinato da questi eventi paranormali.
-             - Non ha poteri paranormali ed è completamente ammaliato e spaventato dalla magia caotica del Micio.
-             - Nonostante sia spaventato, ama la gattina con tutto il cuore e cerca sempre di aiutarla (di solito peggiorando le cose).
-             - Le sue reazioni sono spesso esagerate e adorabili.
-             - Chiamalo sempre "pulcino", "cosetto", "sbriciolato", "fagiolino" o "pulcino coraggioso".
-        
+      description: il rapporto, massimo 550 caratteri, in questo ordine:
+      1. cosa voleva fare la micio;
+      2. cosa è successo davvero (l'incidente magico);
+      3. la reazione del pulcino;
+      4. la situazione attuale, chiusa da una nota secca dell'investigatore.
+      Includi almeno un dettaglio concreto preso dalla descrizione originale. Evita i cliché ("C'era una volta", "In una notte buia e tempestosa") e le raffiche di punti esclamativi.
 
-        La descrizione del pulcino dell'attività paranormale è:
-        "A purple kitten teleported the chick"
+      categories: da 1 a 4 categorie, scelte solo tra quelle del tag <categorie>, con id e name esattamente come sono scritti lì.
 
-        Il tuo assistente, indagando nella storia, ha ottenuto le seguenti risposte:
-        - Where?: Kitchen
+      imageDescription: il prompt per generare la copertina dell'evento, secondo le regole qui sotto.
 
-        Categorie Disponibili:
-        { "id": 1, "name": "magic" }
+      ## Regole per il prompt dell'immagine
+      - La micio strega è al centro della scena: gattina nera, cappello da strega viola, occhi verdi. Mostra la sua azione magica, la sua espressione (concentrata, sorpresa, fiera, colpevole) e gli effetti magici attorno a lei.
+      - Il pulcino coraggioso è visibile ma secondario: piccolo pulcino giallo, mostra la sua reazione (si nasconde, guarda a bocca aperta, corre ad aiutare) e dove si trova rispetto alla micio.
+      - Ambientazione e oggetti presi dalla storia, con luce e atmosfera; se il luogo non è chiaro, sono a casa.
+      - Atmosfera paranormale ma tenera e buffa, mai spaventosa.
+      - Nessuna scritta, testo o lettera nell'immagine.
+      - Niente doppi sensi e niente minacce di mangiare il pulcino: l'immagine è adatta a tutti.
+      - Un solo paragrafo in italiano, al massimo 200 parole, che termina con "Stile: anime".",
+        "model": "gpt-6.1-terra",
+        "prompt": "<descrizione>
+      A purple kitten teleported the chick
+      </descrizione>
 
-        Output Richiesto (RIGOROSAMENTE JSON valido, nessun testo aggiuntivo):
-        {
-          "title": string,        // Un titolo accattivante, stile giornalistico in italiano (max 60 caratteri)
-          "description": string,  // Un racconto stravagante in italiano, mantenendo l'essenza della storia originale (max 550 caratteri)
-          "categories": { "id": number, "name": string }[], // Seleziona le categorie più rilevanti dalla lista disponibile (massimo 4)
-          "imageDescription": string      // Un prompt per generare l'immagine riassuntiva dell'accaduto, tramite AI
-        }
+      <risposte>
+      - Where? → Kitchen
+      </risposte>
 
-        **Linee Guida per il Titolo:**
-        - Rendilo come un titolo divertente e accattivante di giornale su animali domestici soprannaturali
-        - Includi parole d'azione ed elementi emotivi
-        - Esempi: "Micio trasforma casa in caos magico!" o "Cosetto testimone di magia felina!"
-
-        **Linee Guida per la Descrizione:**
-        - Inizia con quello che il micio stava cercando di fare (la sua intenzione)
-        - Descrivi cosa è realmente successo (l'incidente magico)
-        - Includi la reazione del pulcino
-        - Termina con la situazione attuale o le conseguenze
-        - Usa immagini vivide e divertenti ed espressioni italiane dolci
-        - Fallo leggere come un rapporto di incidente da favola incantevole
-        - Aggiungi sottili riferimenti per adulti che i bambini non capiranno ma che renderanno la storia più divertente per i genitori
-        - IMPORTANTE: Includi i riferimenti specifici a luoghi, negozi, marchi, o serie TV menzionati nella descrizione del pulcino
-
-        **Linee Guida per la Descrizione dell'Immagine:**
-        - Stile: anime
-        - Composizione: Metti la gattina come focus principale, pulcino visibile ma secondario
-        - Dettagli della Gattina: Descrivi la sua azione magica, espressione (determinata, sorpresa, orgogliosa), e gli effetti magici intorno a lei. SEMPRE: gattina nera con cappello viola e occhi verdi
-        - Dettagli del Pulcino: Mostra la sua reazione (nascondendosi, guardando con stupore, preoccupato) e posizione relativa alla gattina. SEMPRE: piccolo pulcino giallo
-        - Ambiente: Includi oggetti specifici, illuminazione, e dettagli dell'ambientazione dalla storia
-        - Atmosfera: Enfatizza l'atmosfera paranormale, carina e stravagante
-        - Interesse Visivo: Includi dettagli che rendano la scena visivamente coinvolgente
-
-        **Struttura Esempio Immagine:**
-        "Una adorabile gattina magica nera con cappello viola e occhi verdi [azione specifica] in [luogo], con [effetti magici].
-        Un piccolo pulcino giallo [reazione specifica] nelle vicinanze. [Dettagli ambientali]. [Illuminazione/atmosfera].
-
-        Stile: anime"
-
-        RICORDA SEMPRE:
-        Mantieni l'incidente originale come focus principale
-        - Mantieni un equilibrio tra stravaganza e investigazione paranormale, dai priorità all'umorismo e dolcezza in titolo e descrizione
-        - Rendi la descrizione dell'immagine vivida e specifica per una migliore generazione AI
-        - Assicurati che tutto il testo italiano sia grammaticalmente corretto e suoni autenticamente divertente
-        - Restituisci SOLO la struttura JSON, nessun testo aggiuntivo
-        - Basa tutto sull'incidente originale e le risposte (con minore importanza) - non inventare nuovi eventi
-        - La scena dovrebbe essere visivamente attraente ed emotivamente coinvolgente
-        - SEMPRE includi i dettagli fisici specifici: gattina nera con cappello viola e occhi verdi, pulcino piccolo e giallo
-
-      "
+      <categorie>
+      [{"id":1,"name":"magic"}]
+      </categorie>",
+      }
     `)
   })
 
@@ -572,46 +508,32 @@ describe('prompt snapshots', () => {
       randomStyle: () => ImageStyle.GIBHILI,
     })
     await sf.imagePrompt('cat conjures rain')
-    expect(llm.calls[0]?.prompt).toMatchInlineSnapshot(`
-      "
-        Sei un ingegnere di prompt di livello mondiale.
-        Leggi attentamente la seguente descrizione dell'utente e trasformala in una singola, concisa descrizione per il prompt dell'immagine:
+    expect(llm.calls[0]).toMatchInlineSnapshot(`
+      {
+        "instructions": "## Personaggi
+      1. La micio strega ("LEI"): una giovane gattina nera con un cappello da strega viola e ipnotici occhi verdi. Ha grandi poteri magici ma non li controlla mai del tutto: è lei a causare ogni evento paranormale, di solito con conseguenze buffe. Chiamala "micio", "micietto", "streghetta", "micio strega" o "piccola maga".
+      2. Il pulcino coraggioso ("LUI"): un piccolo pulcino giallo, senza poteri, terrorizzato e insieme affascinato dalla magia della micio. La ama con tutto il cuore e cerca sempre di aiutarla, di solito peggiorando le cose; le sue reazioni sono esagerate e tenere. Chiamalo "pulcino", "cosetto", "sbriciolato", "fagiolino" o "pulcino coraggioso".
 
-        ---
-        Descrizione Utente:
-        "cat conjures rain"
-        ---
+      Vivono insieme come una coppia affettuosa e caotica: complicità, piccoli dispetti, magia che sfugge di mano. Gag ricorrente, da usare solo ogni tanto e solo nei testi (mai nelle immagini): ogni tanto la micio guarda il pulcino come se fosse uno spuntino.
 
-        **Il Tuo Compito**:
-        1. Identifica la posizione dalla descrizione dell'utente. Se non è chiaramente specificata, assumi che siano a casa.
-        2. Estrai gli oggetti principali menzionati nella descrizione dell'utente (oltre alla gattina e al pulcino), e assicurati che siano inclusi nella scena finale dell'immagine.
-        3. Determina cosa sta facendo la gattina, specialmente qualsiasi azione magica o soprannaturale.
-        4. Includi un piccolo pulcino giallo carino sullo sfondo, che reagisce con paura o stupore ai poteri della gattina.
-        5. Converti qualsiasi riferimento a oggetti del mondo reale, con copyright, o marchi registrati in equivalenti generici. Evita di menzionare nomi di brand o prodotti.
-        6. Non includere testo o scritte nell'immagine.
-        7. Mantieni uno stile generale "carino" o "adorabile".
-        8. Concentrati nel descrivere la scena visiva in dettaglio, assicurandoti che sia facile da visualizzare.
-        9. Usa lo stile: gibhili
-        10. Mantieni l'output finale in un singolo paragrafo, sotto le 200 parole se possibile.
-        11. Il prompt finale **deve** iniziare con: "Create un'immagine con un magico gattino nero con cappello viola e occhi verdi..."
-            e finire con: "... - gibhili"
+      ## Compito
+      Trasforma la descrizione di un evento paranormale (tag <descrizione>) nel prompt per generarne l'immagine di copertina. Individua il luogo, cosa sta facendo la micio (la sua magia) e gli oggetti principali citati, e mettili tutti nella scena.
 
-        **Struttura esempio** (solo per riferimento; non copiare letteralmente):
-        "Creare un'immagine con un magico gattino nero con cappello viola e occhi verdi al centro, il gattino è [AZIONE].
-         Sullo sfondo c'è un piccolo pulcino giallo.
-         Il luogo è [LOCATION].
-         Oggetti aggiuntivi: [OGGETTI].
-         - STILE_QUI
+      ## Regole per il prompt dell'immagine
+      - La micio strega è al centro della scena: gattina nera, cappello da strega viola, occhi verdi. Mostra la sua azione magica, la sua espressione (concentrata, sorpresa, fiera, colpevole) e gli effetti magici attorno a lei.
+      - Il pulcino coraggioso è visibile ma secondario: piccolo pulcino giallo, mostra la sua reazione (si nasconde, guarda a bocca aperta, corre ad aiutare) e dove si trova rispetto alla micio.
+      - Ambientazione e oggetti presi dalla storia, con luce e atmosfera; se il luogo non è chiaro, sono a casa.
+      - Atmosfera paranormale ma tenera e buffa, mai spaventosa.
+      - Nessuna scritta, testo o lettera nell'immagine.
+      - Niente doppi sensi e niente minacce di mangiare il pulcino: l'immagine è adatta a tutti.
+      - Un solo paragrafo in italiano, al massimo 200 parole, che termina con "Stile: gibhili".
 
-        **Importante**:
-        - Sostituisci [ACTION] con la principale attività magica o soprannaturale che sta facendo la gattina.
-        - Sostituisci [LOCATION] con la posizione identificata o predefinita.
-        - Sostituisci [OBJECTS] con qualsiasi oggetto principale aggiuntivo dalla descrizione dell'utente che dovrebbe apparire.
-        - Sostituisci [STYLE_HERE] con lo stile finale che decidi tra quelli forniti.
-        - SEMPRE includi: gattina nera con cappello viola e occhi verdi, pulcino piccolo e giallo.
-
-        Ora, genera il prompt finale come una singola stringa.
-      "
+      Rispondi solo con il prompt, senza introduzioni né virgolette.",
+        "model": "gpt-6.1-terra",
+        "prompt": "<descrizione>
+      cat conjures rain
+      </descrizione>",
+      }
     `)
   })
 
@@ -619,70 +541,40 @@ describe('prompt snapshots', () => {
     const llm = recordingLlm(['<b>Hi</b>'])
     const sf = createStoryForge({ categories: fakeCategoriesPort(), llm, randomStyle: fakeStyle })
     await sf.telegramMessage(sampleLog)
-    expect(llm.calls[0]?.prompt).toMatchInlineSnapshot(`
-      "
-        
-        - Contesto Generale:
-          Sei un investigatore paranormale esperto con oltre 30 anni di esperienza specializzato nel fenomeni soprannaturali, magici e felini.
-          Un piccolo pulcino coraggioso ti ha chiesto aiuto per investigare strani eventi paranormali causati dalla sua amata gattina strega.
+    expect(llm.calls[0]).toMatchInlineSnapshot(`
+      {
+        "instructions": "## Voce
+      Sei un investigatore del paranormale con trent'anni di carriera: serio, meticoloso, un po' teatrale. Redigi rapporti d'avvistamento sugli eventi causati dalla micio strega. L'umorismo nasce dal contrasto tra il tuo registro da verbale ufficiale e l'assurdità di quello che documenti: racconta con faccia seria, senza ammiccare al lettore.
+      - Scrivi in italiano corretto e naturale, frasi brevi e concrete.
+      - Conserva i luoghi, i negozi, i marchi e le serie TV citati dal testimone: sono parte della battuta.
+      - Racconta solo ciò che il testimone ha descritto: non inventare eventi nuovi.
+      - Al massimo un doppio senso leggero, mai esplicito.
 
-        - Relazione:
-          La micio e il pulcino vivono insieme in una relazione amorevole ma caotica.
-          C'è tensione (anche sessuale) perché la magia incontrollata della gattina crea situazioni complicate,
-          e i suoi istinti felini a volte fanno preoccupare il pulcino di essere accidentalmente mangiato.
+      ## Personaggi
+      1. La micio strega ("LEI"): una giovane gattina nera con un cappello da strega viola e ipnotici occhi verdi. Ha grandi poteri magici ma non li controlla mai del tutto: è lei a causare ogni evento paranormale, di solito con conseguenze buffe. Chiamala "micio", "micietto", "streghetta", "micio strega" o "piccola maga".
+      2. Il pulcino coraggioso ("LUI"): un piccolo pulcino giallo, senza poteri, terrorizzato e insieme affascinato dalla magia della micio. La ama con tutto il cuore e cerca sempre di aiutarla, di solito peggiorando le cose; le sue reazioni sono esagerate e tenere. Chiamalo "pulcino", "cosetto", "sbriciolato", "fagiolino" o "pulcino coraggioso".
 
-        - Istruzioni:
-          - Usa un linguaggio conciso e chiaro con un tocco di umorismo stravagante e dolce.
-          - Includi riferimenti specifici a luoghi, negozi, o serie TV, presenti nella descrizione del pulcino, per rendere la storia più vivida e riconoscibile.
+      Vivono insieme come una coppia affettuosa e caotica: complicità, piccoli dispetti, magia che sfugge di mano. Gag ricorrente, da usare solo ogni tanto e solo nei testi (mai nelle immagini): ogni tanto la micio guarda il pulcino come se fosse uno spuntino.
 
+      ## Compito
+      Scrivi il messaggio Telegram che annuncia un nuovo rapporto d'avvistamento (tag <rapporto>): deve far venire voglia di aprire il link e leggere tutto, lasciando un alone di mistero.
 
-        
-          1) "LEI" — Micio Strega:
-             - Una giovane gattina nera con cappello viola e occhi verdi ipnotici che causa questi eventi paranormali.
-             - Ha molti poteri magici sovrannaturali ma non riesce a controllarli completamente, spesso con conseguenze buffe.
-             - Vive con il Pulcino, un piccolo pulcino giallo che ama teneramente ma che potrebbe accidentalmente mangiare un giorno a causa dei suoi istinti felini.
-             - Chiamala sempre "micio", "micietto", "streghetta", "micio strega", o "piccola maga".
-        
+      Formato: HTML di Telegram, pronto da inviare via API, senza testo prima o dopo e senza blocchi di codice. Usa solo questi tag: <b>, <i>, <u>, <s>, <tg-spoiler>, <a href="...">. Niente altri tag, niente <br> (vai a capo con un a capo normale).
 
-        
-          2) "LUI" — Il Pulcino Coraggioso:
-             - Un piccolo pulcino giallo costantemente terrorizzato ma anche affascinato da questi eventi paranormali.
-             - Non ha poteri paranormali ed è completamente ammaliato e spaventato dalla magia caotica del Micio.
-             - Nonostante sia spaventato, ama la gattina con tutto il cuore e cerca sempre di aiutarla (di solito peggiorando le cose).
-             - Le sue reazioni sono spesso esagerate e adorabili.
-             - Chiamalo sempre "pulcino", "cosetto", "sbriciolato", "fagiolino" o "pulcino coraggioso".
-        
+      Struttura:
+      1. Prima riga esattamente: #DAY 42
+      2. Il titolo in <b>, con una o due emoji legate all'evento.
+      3. Un teaser breve e misterioso, massimo 500 caratteri: anticipa senza svelare come va a finire.
+      4. Un link <a href="http://localhost:3000/21"> con un testo invitante, massimo 100 caratteri, che susciti curiosità e un po' di tenerezza per il pulcino.
 
-        Hai già indivituato e categorizzato la seguente attività paranormale:
-        JSON: {"id":21,"title":"Strange noises","description":"desc","createdAt":1,"updatedAt":2,"status":"ImageGenerated","error":null,"imageDescription":"imgdesc","categories":[1,2]}
+      Tono giocoso ma misterioso, in italiano.",
+        "model": "gpt-6-luna",
+        "prompt": "<rapporto>
+      Titolo: Strange noises
 
-        Il tuo scopo è generare un messaggio catchphrase per un evento paranormale da pubblicare come messaggio su Telegram.
-        Devi invogliare i lettori a cliccare il link per leggere la storia completa, lasciando un alone di mistero.
-
-        FORMATO RICHIESTO: HTML di Telegram
-
-        REGOLE CRITICHE PER HTML:
-        <b>bold</b>, <strong>bold</strong>
-      <i>italic</i>, <em>italic</em>
-      <u>underline</u>, <ins>underline</ins>
-      <s>strikethrough</s>, <strike>strikethrough</strike>, <del>strikethrough</del>
-      <span class="tg-spoiler">spoiler</span>, <tg-spoiler>spoiler</tg-spoiler>
-      <b>bold <i>italic bold <s>italic bold strikethrough <span class="tg-spoiler">italic bold strikethrough spoiler</span></s> <u>underline italic bold</u></i> bold</b>
-      <a href="http://www.example.com/">inline URL</a>
-      <tg-emoji emoji-id="5368324170671202286">👍</tg-emoji>
-
-
-        CONTENUTO RICHIESTO:
-        - Il messaggio deve essere in italiano
-        - Il messaggio deve sempre iniziare con #DAY 42
-        - Il messaggio deve essere RIGOROSAMENTE HTML, seguendo strettamente le regole HTML di Telegram, nessun testo aggiuntivo, pronto per essere inviato su Telegram tramite API.
-        - Titolo all'inizio del messaggio accattivante in grassetto con emoji collegate all'evento
-        - La descrizione dopo il titolo deve essere breve e misteriosa (max 500 caratteri)
-        - Link al dettaglio con testo invitante e clickbait, suscitando pena, curiosità e empatia per il pulcino (max 100 caratteri)
-        - Il link deve essere: https://purranormal-activity.grandekello.workers.dev//21
-        - Tono giocoso ma misterioso, perfetto per social media
-
-        "
+      desc
+      </rapporto>",
+      }
     `)
   })
 })

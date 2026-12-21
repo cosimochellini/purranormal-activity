@@ -1,3 +1,4 @@
+import type { z } from 'zod'
 import type { ImageStyle } from '@/data/enum/imageStyle'
 import type { Category, LogWithCategories } from '@/db/schema'
 
@@ -46,8 +47,18 @@ export interface CategoriesPort {
   invalidate(): void
 }
 
+export interface LlmCall {
+  model: string
+  /** Static instructions (role, rules): identical across calls, so they cache. */
+  instructions: string
+  /** The user's data only. */
+  prompt: string
+}
+
 export interface LlmPort {
-  text(opts: { model: string; prompt: string }): Promise<string>
+  text(opts: LlmCall): Promise<string>
+  /** Structured output; `null` when the model returned no object matching `schema`. */
+  object<T>(opts: LlmCall & { schema: z.ZodType<T> }): Promise<T | null>
 }
 
 export interface Deps {
