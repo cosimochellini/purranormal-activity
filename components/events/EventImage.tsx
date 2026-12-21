@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { UI_CONFIG } from '@/constants'
+import { CONTENT_LANG, UI_CONFIG } from '@/constants'
 import { LogStatus } from '@/data/enum/logStatus'
 import type { LogWithCategories } from '@/db/schema'
 import Bug from '@/images/bug.jpg'
@@ -71,11 +71,17 @@ const MagicalLoadingOverlay = () => {
   }
 
   return (
-    <div className="absolute bottom-0 left-0 right-0 bg-black/60 backdrop-blur-xs rounded-b-lg p-2">
+    <div className="absolute bottom-0 left-0 right-0 rounded-b-lg bg-deep-purple-900/90 p-2">
+      <p role="status" className="sr-only">
+        The cover is being painted. This page updates by itself.
+      </p>
       {/* Magical Progress Container */}
       <div className="w-full mx-auto">
         {/* Progress Bar Background */}
-        <div className="relative h-1.5 bg-black/40 rounded-full border border-white/20 overflow-hidden mb-2">
+        <div
+          aria-hidden="true"
+          className="relative h-1.5 bg-black/40 rounded-full border border-white/20 overflow-hidden mb-2"
+        >
           {/* Magical Progress Fill */}
           <div
             className="h-full bg-linear-to-r from-purple-400 via-pink-400 to-blue-400 rounded-full shadow-lg transition-all duration-1000 ease-out relative"
@@ -88,12 +94,9 @@ const MagicalLoadingOverlay = () => {
         </div>
 
         {/* Magical Text */}
-        <div className="text-center">
-          <div className="text-xs text-white/90 font-medium">
-            <span>✨</span>
-            <span className="ml-1">{magicalText}</span>
-          </div>
-        </div>
+        <p aria-hidden="true" className="text-center text-xs font-medium text-white/90">
+          {magicalText}
+        </p>
       </div>
     </div>
   )
@@ -157,7 +160,9 @@ export function EventImage({ log, ...props }: Omit<EventImageProps, 'src' | 'alt
       <img
         {...(imageProps as React.ImgHTMLAttributes<HTMLImageElement>)}
         src={image}
-        alt={imageDescription ?? ''}
+        // Only a real cover is described: the placeholder and the error image are decoration.
+        alt={status === LogStatus.ImageGenerated && !imageError ? (imageDescription ?? '') : ''}
+        lang={CONTENT_LANG}
         className={composedClassName}
         loading={priority ? 'eager' : loading}
         onError={onImageError}
