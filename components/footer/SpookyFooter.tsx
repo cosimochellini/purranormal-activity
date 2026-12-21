@@ -15,7 +15,7 @@ export function SpookyFooter() {
   return (
     <footer className="w-full mt-20 py-6 border-t border-purple-800/30">
       <nav className="container mx-auto px-4">
-        <ul className="flex gap-6 justify-center items-center animate-fade-in-up motion-safe:animate-duration-700">
+        <ul className="flex flex-wrap items-center justify-center gap-6">
           {footerLinks.map((link) => (
             <li key={link.text}>
               <SpookyLink to={link.to}>{link.text}</SpookyLink>

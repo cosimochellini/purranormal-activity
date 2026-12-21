@@ -6,6 +6,7 @@ import { NotFoundPage } from '@/components/common/NotFoundPage'
 import { SendNotificationButton } from '@/components/common/SendNotificationButton'
 import { EventImage } from '@/components/events/EventImage'
 import { ImageStatusPoller } from '@/components/image/ImageStatusPoller'
+import { CONTENT_LANG } from '@/constants'
 import { LogStatus } from '@/data/enum/logStatus'
 import { APP_URL } from '@/env/public'
 import { publicUrl } from '@/services/imageStore'
@@ -78,7 +79,7 @@ function RouteComponent() {
           )}
         >
           <div className="space-y-4">
-            <code className="text-purple-200/80 text-sm">DAY #{id * 2}</code>
+            <p className="text-sm uppercase tracking-widest text-purple-200/90">Day {id * 2}</p>
 
             <EventImage
               width={600}
@@ -90,6 +91,7 @@ function RouteComponent() {
             />
 
             <h1
+              lang={CONTENT_LANG}
               className="font-magical text-3xl animate-magical-glow text-balance"
               style={styles.title}
             >
@@ -97,7 +99,8 @@ function RouteComponent() {
             </h1>
 
             <p
-              className="text-purple-200/80 leading-relaxed text-balance"
+              lang={CONTENT_LANG}
+              className="max-w-[65ch] text-purple-200/90 leading-relaxed text-pretty"
               style={styles.description}
             >
               {description}
@@ -112,9 +115,6 @@ function RouteComponent() {
               ))}
             </div>
           </div>
-
-          <div className="absolute -top-4 left-1/4 h-2 w-2 animate-sparkle rounded-full bg-purple-300/80 blur-[1px]" />
-          <div className="absolute -bottom-2 right-1/3 h-2 w-2 animate-sparkle delay-300 rounded-full bg-purple-300/80 blur-[1px]" />
         </div>
 
         <div className="flex justify-center pt-4">

@@ -1,5 +1,6 @@
 import classNames from 'classnames'
-import { memo } from 'react'
+import { memo, useId } from 'react'
+import { CONTENT_LANG } from '@/constants'
 import type { LogWithCategories } from '../../db/schema'
 
 import { transitions } from '../../utils/viewTransition'
@@ -24,9 +25,15 @@ function EventCardComponent({ log, priority }: EventCardProps) {
   const { id, title, description, categories } = log
 
   const styles = transitions(id)
+  const titleId = useId()
 
   return (
-    <TransitionLink to="/$id" params={{ id: String(id) }}>
+    <TransitionLink
+      to="/$id"
+      params={{ id: String(id) }}
+      aria-labelledby={titleId}
+      className="block h-full rounded-lg"
+    >
       <div className={cardClasses}>
         <div className="relative flex justify-center mb-4">
           <div className="relative w-full aspect-square overflow-hidden rounded-md">
@@ -43,11 +50,15 @@ function EventCardComponent({ log, priority }: EventCardProps) {
             />
           </div>
         </div>
-        <div className="grow">
-          <h3 className="font-medium mb-2 transition-colors text-balance" style={styles.title}>
+        <div className="grow" lang={CONTENT_LANG}>
+          <h3
+            id={titleId}
+            className="mb-2 font-magical text-xl leading-tight text-balance"
+            style={styles.title}
+          >
             {title}
           </h3>
-          <p className="text-purple-200/80 line-clamp-4 text-balance" style={styles.description}>
+          <p className="text-purple-200/90 line-clamp-4 text-pretty" style={styles.description}>
             {description}
           </p>
         </div>
