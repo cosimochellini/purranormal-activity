@@ -67,6 +67,9 @@
       "!**/.vscode",
       "!**/.agents",
       "!**/.claude/worktrees",
+      "!**/.claude/skills",
+      "!**/.claude/agents",
+      "!**/.impeccable",
       "!**/public/*.svg"
     ]
   }
