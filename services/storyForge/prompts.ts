@@ -114,6 +114,7 @@ description: il rapporto, tra ${CHARACTER_LIMITS.GENERATED_DESCRIPTION_MIN} e ${
 2. cosa è successo davvero (l'incidente magico);
 3. la reazione del pulcino;
 4. la situazione attuale, chiusa da una nota secca dell'investigatore.
+Dividi il rapporto in 3 o 4 paragrafi, uno per fase, separati da una riga vuota.
 Dedica a ogni punto almeno due frasi: usa i dettagli della descrizione e delle risposte (luoghi, oggetti, gesti, battute) per far vedere la scena, senza inventare eventi. Includi almeno un dettaglio concreto preso dalla descrizione originale. Evita i cliché ("C'era una volta", "In una notte buia e tempestosa") e le raffiche di punti esclamativi.
 
 categories: da 1 a ${ARRAY_LIMITS.MAX_CATEGORIES} categorie, scelte solo tra quelle del tag <categorie>, con id e name esattamente come sono scritti lì.
