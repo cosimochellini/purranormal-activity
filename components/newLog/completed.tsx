@@ -16,16 +16,18 @@ export function CompletedSection({ logId }: CompletedSectionProps) {
 
   return (
     <div className="flex flex-col w-full items-center justify-center gap-4">
-      <div className="relative rounded-lg border border-green-500/30 bg-green-900/30 px-8 py-4 backdrop-blur-xs">
-        {/* Magical sparkles */}
-        <div className="absolute -top-4 left-1/4 h-2 w-2 animate-sparkle rounded-full bg-green-300/80 blur-[1px]" />
-        <div className="absolute -bottom-2 right-1/3 h-2 w-2 animate-sparkle delay-300 rounded-full bg-green-300/80 blur-[1px]" />
-
-        <div className="flex items-center gap-2 text-lg font-magical">
-          <IconSparkles className="h-5 w-5 text-green-400" />
-          <span className="animate-magical-glow">Log saved!</span>
-          <IconSparkles className="h-5 w-5 text-green-400" />
-        </div>
+      <div
+        role="status"
+        className="rounded-lg border border-green-500/30 bg-green-950/70 px-8 py-4 text-center shadow-page"
+      >
+        <p className="flex items-center justify-center gap-2 font-magical text-xl">
+          <IconSparkles aria-hidden="true" className="h-5 w-5 text-green-300" />
+          Log saved!
+          <IconSparkles aria-hidden="true" className="h-5 w-5 text-green-300" />
+        </p>
+        <p className="mt-1 text-sm text-green-100/90">
+          The cover is being painted: it appears on the event page in a few minutes.
+        </p>
       </div>
 
       <div className="relative w-full aspect-square max-w-3xl mx-auto rounded-lg overflow-hidden group">
@@ -35,7 +37,7 @@ export function CompletedSection({ logId }: CompletedSectionProps) {
 
         <img
           src={imageSrc}
-          alt="Success"
+          alt=""
           className="object-contain transition-transform duration-700 group-hover:scale-105 w-full h-full"
         />
       </div>
