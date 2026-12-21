@@ -16,6 +16,7 @@ const DOC_PATHS = [
   'README.md',
   'CONTEXT.md',
   'PRODUCT.md',
+  'DESIGN.md',
   'backlog.md',
   'wiki/manual-test.md',
   '.github/pull_request_template.md',

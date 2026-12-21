@@ -2,7 +2,7 @@ import { type ErrorComponentProps, useRouter } from '@tanstack/react-router'
 import { SpookyBackground } from '@/components/background/SpookyBackground'
 import { logger } from '@/utils/logger'
 import { SpookyButton } from './SpookyButton'
-import { SpookyLink } from './SpookyLink'
+import { SpookyButtonLink } from './SpookyLink'
 
 /**
  * Router-wide error boundary (`defaultErrorComponent`). A loader or render
@@ -16,7 +16,11 @@ export function RouteError({ error }: ErrorComponentProps) {
     <div className="min-h-screen w-full bg-deep-purple-900 flex flex-col items-center justify-center p-4">
       <SpookyBackground />
 
-      <main className="relative mx-auto flex max-w-2xl flex-col items-center justify-center gap-8 pt-20 text-center">
+      <main
+        id="main"
+        tabIndex={-1}
+        className="relative mx-auto flex max-w-2xl flex-col items-center justify-center gap-8 pt-20 text-center"
+      >
         <h1 className="text-balance text-5xl font-magical animate-magical-glow">
           A spell went wrong
         </h1>
@@ -27,9 +31,9 @@ export function RouteError({ error }: ErrorComponentProps) {
 
         <div className="flex gap-4">
           <SpookyButton onClick={() => router.invalidate()}>Try again</SpookyButton>
-          <SpookyLink to="/">
-            <SpookyButton variant="secondary">Return to Safety</SpookyButton>
-          </SpookyLink>
+          <SpookyButtonLink to="/" variant="secondary">
+            Return to Safety
+          </SpookyButtonLink>
         </div>
       </main>
     </div>

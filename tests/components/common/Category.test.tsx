@@ -50,7 +50,7 @@ describe('Category', () => {
   })
 
   it('renders the category name and a clickable button', async () => {
-    await renderCategory({ category: 1, selected: false })
+    await renderCategory({ category: 1, selected: false, onClick: vi.fn() })
 
     // Wait for suspense to resolve (the lazily imported icons)
     const btn = await screen.findByRole('button', undefined, { timeout: 3000 })
@@ -60,18 +60,20 @@ describe('Category', () => {
   })
 
   it('reflects selected state via aria-pressed', async () => {
-    await renderCategory({ category: 1, selected: true })
-    const btn = await screen.findByRole('button')
+    await renderCategory({ category: 1, selected: true, onClick: vi.fn() })
+    const btn = await screen.findByRole('button', { name: 'Spectral' })
     expect(btn).toHaveAttribute('aria-pressed', 'true')
-    expect(btn.getAttribute('aria-label')).toMatch(/Deselect Spectral/i)
   })
 
-  it('iconOnly hides the name text inside the button', async () => {
-    await renderCategory({ category: 1, iconOnly: true })
-    const btn = await screen.findByRole('button')
-    // When iconOnly is true, the <span> with the name is NOT rendered inside the button.
-    // The name still exists in the (sibling) tooltip element. Scope to button only.
-    const innerSpans = btn.querySelectorAll('span')
-    expect(innerSpans.length).toBe(0)
+  it('iconOnly keeps the name for assistive tech only', async () => {
+    await renderCategory({ category: 1, iconOnly: true, onClick: vi.fn() })
+    const btn = await screen.findByRole('button', { name: 'Spectral' })
+    expect(btn.querySelector('.sr-only')?.textContent).toBe('Spectral')
+  })
+
+  it('without onClick renders a label, not a button', async () => {
+    await renderCategory({ category: 2 })
+    expect(await screen.findByText('Phantom')).toBeInTheDocument()
+    expect(screen.queryByRole('button')).toBeNull()
   })
 })

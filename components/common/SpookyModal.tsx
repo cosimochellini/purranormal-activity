@@ -1,7 +1,7 @@
 import { IconX } from '@tabler/icons-react'
 import cn from 'classnames'
 import type { ComponentPropsWithoutRef } from 'react'
-import { useEffect } from 'react'
+import { useEffect, useId, useRef } from 'react'
 
 interface SpookyModalProps extends ComponentPropsWithoutRef<'div'> {
   title: string
@@ -9,6 +9,10 @@ interface SpookyModalProps extends ComponentPropsWithoutRef<'div'> {
   onClose: () => void
 }
 
+/**
+ * Native `<dialog>` opened with `showModal()`: the browser traps focus, makes the
+ * page behind it inert, closes it on Escape and gives focus back on close.
+ */
 export function SpookyModal({
   children,
   title,
@@ -17,72 +21,52 @@ export function SpookyModal({
   className,
   ...props
 }: SpookyModalProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
+
   useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    document.addEventListener('keydown', handleEscape)
-    return () => document.removeEventListener('keydown', handleEscape)
-  }, [onClose])
+    const dialog = dialogRef.current
+    if (open && dialog && !dialog.open) dialog.showModal?.()
+  }, [open])
 
   if (!open) return null
 
-  const handleBackdropClick = () => onClose()
-  const handleBackdropKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault()
-      onClose()
-    }
-  }
-
   return (
-    <div
-      className="relative z-50"
-      role="dialog"
-      aria-modal="true"
-      {...props}
-      onClick={handleBackdropClick}
-      onKeyDown={handleBackdropKeyDown}
-      tabIndex={-1}
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      onClose={onClose}
+      // A click on the dialog element itself (not its panel) is a backdrop click.
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onKeyDown={(e) => e.key === 'Escape' && onClose()}
+      className={cn(
+        'm-auto w-[calc(100%-2rem)] max-w-md overflow-visible bg-transparent p-0 text-ghost-white',
+        'backdrop:bg-purple-950/70 backdrop:backdrop-blur-sm',
+      )}
     >
-      {/* Backdrop */}
-      <div className="fixed inset-0 bg-purple-950/60 backdrop-blur-xl" />
-
-      {/* Modal Container */}
-      <div className="fixed inset-0 z-50 w-screen overflow-y-auto">
-        <div className="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
-          {/* Modal Panel */}
-          <div
-            className={cn(
-              'relative w-full max-w-md transform overflow-hidden rounded-2xl',
-              'border border-purple-400/20 bg-purple-900/80 p-6',
-              'text-left shadow-[0_0_30px_rgba(168,85,247,0.15)]',
-              'transition-all duration-300 ease-out',
-              'sm:my-8',
-              className,
-            )}
-            role="document"
-            onClick={(e) => e.stopPropagation()}
-            onKeyDown={(e) => e.stopPropagation()}
+      <div
+        className={cn(
+          'relative rounded-2xl border border-page-edge bg-page shadow-page p-6 text-left',
+          className,
+        )}
+        {...props}
+      >
+        <header className="mb-6 flex items-center justify-between gap-4">
+          <h2 id={titleId} className="font-magical text-2xl">
+            {title}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-full p-2 text-purple-200 transition-colors duration-200 hover:bg-purple-800/30 hover:text-white"
+            aria-label="Close"
           >
-            <header className="mb-6 flex items-center justify-between">
-              <h2 className="text-2xl">{title}</h2>
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded-full p-2 text-purple-300/70 hover:bg-purple-800/30 hover:text-white transition-colors duration-200"
-                aria-label="Close modal"
-              >
-                <IconX className="h-6 w-6" />
-              </button>
-            </header>
+            <IconX aria-hidden="true" className="h-6 w-6" />
+          </button>
+        </header>
 
-            <div className="relative">{children}</div>
-
-            {/* Decorative sparkles */}
-            <div className="absolute -top-4 left-1/4 h-2 w-2 animate-sparkle rounded-full bg-purple-300/80 blur-[1px]" />
-            <div className="absolute -bottom-2 right-1/3 h-2 w-2 animate-sparkle delay-300 rounded-full bg-purple-300/80 blur-[1px]" />
-          </div>
-        </div>
+        <div className="relative">{children}</div>
       </div>
-    </div>
+    </dialog>
   )
 }

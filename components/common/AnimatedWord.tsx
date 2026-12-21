@@ -6,10 +6,10 @@ interface AnimatedWordProps {
   className?: string
 }
 
-const baseStyles =
-  'inline-block transition-all duration-500 cursor-default opacity-70 blur-[0.5px] pl-2'
-const hoverStyles = 'hover:scale-110 hover:opacity-90 hover:blur-0 hover:text-white/90'
-const animationStyles = 'animate-magical-glow animate-ghost'
+const baseStyles = 'inline-block transition-transform duration-500 cursor-default pl-2'
+const hoverStyles = 'hover:scale-105'
+// Only the glow loops: the letters themselves stay still and fully opaque.
+const animationStyles = 'animate-magical-glow'
 
 export function AnimatedWord({ text, color = 'text-magical-glow', className }: AnimatedWordProps) {
   return (

@@ -13,7 +13,7 @@ export const Route = createRootRoute({
       },
       {
         name: 'viewport',
-        content: 'width=device-width, initial-scale=1, maximum-scale=1',
+        content: 'width=device-width, initial-scale=1',
       },
       {
         title: 'Paranormal Kitten Logger',
@@ -45,6 +45,12 @@ export const Route = createRootRoute({
 function RootComponent() {
   return (
     <>
+      <a
+        href="#main"
+        className="fixed top-4 right-4 z-60 -translate-y-24 rounded-full bg-deep-purple-800 px-4 py-2 text-ghost-white transition-transform focus:translate-y-0"
+      >
+        Skip to content
+      </a>
       <FloatingMenu />
       <Outlet />
     </>

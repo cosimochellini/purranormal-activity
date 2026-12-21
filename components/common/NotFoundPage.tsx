@@ -1,8 +1,7 @@
 import { SpookyBackground } from '@/components/background/SpookyBackground'
 import { randomImage } from '@/images/notFound'
 import { toAssetSrc } from '@/utils/image'
-import { SpookyButton } from './SpookyButton'
-import { SpookyLink } from './SpookyLink'
+import { SpookyButtonLink } from './SpookyLink'
 
 export function NotFoundPage() {
   const errorImage = randomImage()
@@ -11,7 +10,11 @@ export function NotFoundPage() {
     <div className="min-h-screen w-full bg-deep-purple-900 flex flex-col items-center justify-center p-4">
       <SpookyBackground />
 
-      <main className="relative mx-auto flex max-w-2xl flex-col items-center justify-center gap-8 pt-20 text-center">
+      <main
+        id="main"
+        tabIndex={-1}
+        className="relative mx-auto flex max-w-2xl flex-col items-center justify-center gap-8 pt-20 text-center"
+      >
         <h1 className="text-balance text-6xl font-magical animate-magical-glow">
           <code>404</code>
         </h1>
@@ -35,9 +38,7 @@ export function NotFoundPage() {
           />
         </div>
 
-        <SpookyLink to="/">
-          <SpookyButton>Return to Safety</SpookyButton>
-        </SpookyLink>
+        <SpookyButtonLink to="/">Return to Safety</SpookyButtonLink>
       </main>
     </div>
   )
