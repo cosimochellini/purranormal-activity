@@ -9,24 +9,23 @@ type FetchRequestLike = {
   signal?: AbortSignal | null
 }
 
+const toHeadersInit = (raw: FetchRequestLike['headers']): HeadersInit | undefined => {
+  const entriesFn =
+    raw && typeof raw === 'object' && 'entries' in raw
+      ? (raw as { entries?: () => IterableIterator<[string, string]> }).entries
+      : undefined
+  return entriesFn ? Object.fromEntries(entriesFn.call(raw)) : (raw as HeadersInit | undefined)
+}
+
 const libsqlFetch: typeof fetch = (input, init) => {
   if (typeof input === 'string' || input instanceof URL || input instanceof Request) {
     return globalThis.fetch(input, init)
   }
 
   const requestLike = input as FetchRequestLike
-  const rawHeaders = requestLike.headers
-  const entriesFn =
-    rawHeaders && typeof rawHeaders === 'object' && 'entries' in rawHeaders
-      ? (rawHeaders as { entries?: () => IterableIterator<[string, string]> }).entries
-      : undefined
-  const headers = entriesFn
-    ? Object.fromEntries(entriesFn.call(rawHeaders))
-    : (rawHeaders as HeadersInit | undefined)
-
   return globalThis.fetch(requestLike.url, {
     method: requestLike.method,
-    headers,
+    headers: toHeadersInit(requestLike.headers),
     body: requestLike.body ?? undefined,
     signal: requestLike.signal ?? undefined,
   })

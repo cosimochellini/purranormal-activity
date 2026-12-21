@@ -1,11 +1,11 @@
-// Turns React Doctor's score into a threshold: its CLI only gates on severity.
+// Fails on any React Doctor finding, and on a score below the minimum.
 //
 // Uses the Node API instead of the CLI because the CLI also reports to Sentry
 // and Axiom. What is left is the react.doctor request that computes the score;
 // when it fails, the score is null and so the check fails too.
 import { diagnose } from 'react-doctor/api'
 
-const MIN_SCORE = 90
+const MIN_SCORE = 95
 
 // React Doctor looks up the local user's permission on the repo through `gh`
 // and sends it along. With a token that cannot work the lookup fails, and the
@@ -38,6 +38,11 @@ for (const [check, reason] of Object.entries(incomplete)) {
 
 const score = project.score?.score ?? null
 console.log(`React Doctor score: ${score ?? 'unavailable'} (minimum ${MIN_SCORE})`)
-if (score === null || score < MIN_SCORE || Object.keys(incomplete).length > 0) {
+if (
+  score === null ||
+  score < MIN_SCORE ||
+  project.diagnostics.length > 0 ||
+  Object.keys(incomplete).length > 0
+) {
   process.exitCode = 1
 }

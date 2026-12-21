@@ -8,9 +8,12 @@ import { createImagePipeline } from './core'
 import type { ImagePipeline, PipelineDeps } from './ports'
 
 export { createQueueConsumer, parseImageJob } from './consumer'
+// fallow-ignore-next-line test-only-export -- tests build it with fake dependencies
 export { createImagePipeline } from './core'
+// fallow-ignore-next-line test-only-export -- tests build it with fake dependencies
 export { createQueueProducer } from './queue'
 
+// fallow-ignore-next-line test-only-export -- tests build it with fake dependencies
 export const createDefaultImagePipeline = (overrides: Partial<PipelineDeps> = {}): ImagePipeline =>
   createImagePipeline({
     aiText: overrides.aiText ?? defaultAiText,

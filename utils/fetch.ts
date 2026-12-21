@@ -16,30 +16,34 @@ interface FetchOptions<TQuery extends Record<string, QueryValues> = never, TBody
   signal?: AbortSignal
 }
 
+type RequestValues = Record<string, QueryValues>
+
+const asText = (value: QueryValues) => value?.toString() ?? ''
+
+function buildUrl(url: string, params: RequestValues = {}, query: RequestValues = {}) {
+  const path = typedObjectEntries(params).reduce(
+    (curr, [key, value]) => curr.replaceAll(`[${key}]`, asText(value)),
+    url,
+  )
+  const search = new URLSearchParams(
+    typedObjectEntries(query).map(([key, value]) => [key, asText(value)]),
+  )
+  return `${path}?${search.toString()}`
+}
+
+const toRequestBody = (body: unknown) =>
+  body instanceof FormData
+    ? { headers: formDataHeaders, body }
+    : { headers: defaultHeaders, body: JSON.stringify(body) }
+
 export function fetcher<TResult, TQuery extends Record<string, QueryValues> = never, TBody = never>(
   url: string,
   method?: Methods,
 ) {
   return async (options?: FetchOptions<TQuery, TBody>) => {
-    const replacedUrl = typedObjectEntries(options?.params ?? {}).reduce(
-      (curr, [key, value]) => curr.replaceAll(`[${key}]`, value?.toString() ?? ''),
-      url,
-    )
-
-    const params = new URLSearchParams(
-      typedObjectEntries(options?.query ?? ({} as Record<string, QueryValues>)).map(
-        ([key, value]) => [key, value?.toString() ?? ''],
-      ),
-    )
-
-    const isFormData = options?.body instanceof FormData
-    const headers = isFormData ? formDataHeaders : defaultHeaders
-    const body = (isFormData ? options?.body : JSON.stringify(options?.body)) as BodyInit
-
-    const response = await fetch(`${replacedUrl}?${params.toString()}`, {
+    const response = await fetch(buildUrl(url, options?.params, options?.query), {
       method,
-      headers,
-      body,
+      ...toRequestBody(options?.body),
       signal: options?.signal,
     })
 

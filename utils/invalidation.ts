@@ -12,30 +12,19 @@ interface MatchableRoute {
   params?: Record<string, string | undefined>
 }
 
+function matchesTag({ routeId, params }: MatchableRoute, tag: InvalidationTag): boolean {
+  if (tag === 'logs') return LIST_ROUTE_IDS.has(routeId)
+  if (!tag.startsWith(LOG_TAG_PREFIX)) return false
+
+  const id = tag.slice(LOG_TAG_PREFIX.length)
+  return id.length > 0 && DETAIL_ROUTE_IDS.has(routeId) && params?.id === id
+}
+
 export function matchesTags(
   match: MatchableRoute | AnyRouteMatch,
   tags: readonly InvalidationTag[],
 ): boolean {
-  if (tags.length === 0) return false
-
-  const m = match as MatchableRoute
-  const params = m.params as Record<string, string | undefined> | undefined
-
-  for (const tag of tags) {
-    if (tag === 'logs') {
-      if (LIST_ROUTE_IDS.has(m.routeId)) return true
-      continue
-    }
-
-    if (typeof tag === 'string' && tag.startsWith(LOG_TAG_PREFIX)) {
-      const id = tag.slice(LOG_TAG_PREFIX.length)
-      if (id.length > 0 && DETAIL_ROUTE_IDS.has(m.routeId) && params?.id === id) {
-        return true
-      }
-    }
-  }
-
-  return false
+  return tags.some((tag) => matchesTag(match as MatchableRoute, tag))
 }
 
 /**

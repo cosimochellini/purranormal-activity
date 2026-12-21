@@ -37,7 +37,7 @@ describe('rate limiting', () => {
 
   it('answers 429 without running the handler once spent', async () => {
     const POST = vi.fn(async () => new Response('ok'))
-    const handlers = rateLimitHandlers('SECRET_LIMITER', { POST })
+    const handlers = rateLimitHandlers({ POST })
 
     expect(await (await handlers.POST?.({ request }))?.text()).toBe('ok')
 

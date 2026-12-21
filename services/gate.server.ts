@@ -38,16 +38,15 @@ export const allowRequest = async (limiter: Limiter, request: Request): Promise<
 
 type Handlers<M extends string, C> = { [K in M]?: (ctx: C) => Promise<Response> }
 
-/** Wraps every handler of an operator route in `allowRequest`, answering 429 when spent. */
+/** Wraps every handler of an operator route in the `SECRET_LIMITER` check, answering 429 when spent. */
 export const rateLimitHandlers = <M extends string, C extends { request: Request }>(
-  limiter: Limiter,
   handlers: Handlers<M, C>,
 ): Handlers<M, C> =>
   Object.fromEntries(
     Object.entries<((ctx: C) => Promise<Response>) | undefined>(handlers).map(([name, handler]) => [
       name,
       async (ctx: C) =>
-        handler && (await allowRequest(limiter, ctx.request))
+        handler && (await allowRequest('SECRET_LIMITER', ctx.request))
           ? handler(ctx)
           : Response.json(
               { success: false, error: VALIDATION_MESSAGES.TOO_MANY_ATTEMPTS },

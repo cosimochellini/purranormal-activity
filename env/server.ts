@@ -18,10 +18,10 @@ const required = (key: string): string => {
   return v
 }
 
-const warnOptional = (key: string, fallback = ''): string => {
+const warnOptional = (key: string): string => {
   const v = process.env?.[key]
   if (!v) logger.warn(`[env] ${key} unset`)
-  return v ?? fallback
+  return v ?? ''
 }
 
 export const serverEnv = {

@@ -1,6 +1,6 @@
 import { getRouteApi } from '@tanstack/react-router'
 import classNames from 'classnames'
-import { use } from 'react'
+import { type ComponentType, use } from 'react'
 
 interface CategoryProps {
   category: number
@@ -31,6 +31,27 @@ function CategoryTooltip({ name }: { name: string }) {
   )
 }
 
+interface CategoryLabelProps {
+  Icon: ComponentType<{ className?: string; 'aria-hidden'?: 'true' }>
+  name: string
+  iconOnly: boolean
+}
+
+function CategoryLabel({ Icon, name, iconOnly }: CategoryLabelProps) {
+  return (
+    <span
+      title={iconOnly ? name : undefined}
+      className={classNames(
+        'inline-flex items-center gap-2 rounded-full bg-purple-800/40 text-purple-100',
+        iconOnly ? 'p-2' : 'px-4 py-2 text-sm',
+      )}
+    >
+      <Icon aria-hidden="true" className="h-5 w-5" />
+      <span className={iconOnly ? 'sr-only' : undefined}>{name}</span>
+    </span>
+  )
+}
+
 export function Category({ category, iconOnly = false, selected, onClick }: CategoryProps) {
   const categoryIcons = use(categoryIconsPromise)
   const categories = rootRoute.useLoaderData()
@@ -42,20 +63,7 @@ export function Category({ category, iconOnly = false, selected, onClick }: Cate
   const name = currentCategory?.name ?? 'Unknown'
 
   // Without a handler the category is a label (cards, the event page), not a control.
-  if (!onClick) {
-    return (
-      <span
-        title={iconOnly ? name : undefined}
-        className={classNames(
-          'inline-flex items-center gap-2 rounded-full bg-purple-800/40 text-purple-100',
-          iconOnly ? 'p-2' : 'px-4 py-2 text-sm',
-        )}
-      >
-        <Icon aria-hidden="true" className="h-5 w-5" />
-        <span className={iconOnly ? 'sr-only' : undefined}>{name}</span>
-      </span>
-    )
-  }
+  if (!onClick) return <CategoryLabel Icon={Icon} name={name} iconOnly={iconOnly} />
 
   return (
     <div className="group/tooltip relative">

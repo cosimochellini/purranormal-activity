@@ -178,6 +178,7 @@ async function categories(deps: Deps): Promise<LogDetailsCategory[]> {
   return rows.map((row) => ({ id: row.id, name: row.name }))
 }
 
+// fallow-ignore-next-line test-only-export -- tests build it with fake dependencies
 export function createStoryForge(overrides: Partial<Deps> = {}): StoryForge {
   const deps: Deps = {
     categories: overrides.categories ?? createDefaultCategories(),

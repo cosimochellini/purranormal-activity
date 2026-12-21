@@ -2,7 +2,41 @@
   "$schema": "./node_modules/fallow/schema.json",
   "ignorePatterns": ["worker-configuration.d.ts", "start/routeTree.gen.ts", ".claude/**"],
   "ignoreDependencies": ["@libsql/client"],
-  "ignoreExports": [{ "file": "tests/stubs/cloudflare-workers.ts", "exports": ["env"] }],
-  "duplicates": { "threshold": 10 },
-  "health": { "ignore": ["tests/**", "**/*.test.ts", "**/*.test.tsx"] }
+  "ignoreExports": [
+    {
+      "file": "tests/stubs/cloudflare-workers.ts",
+      "exports": ["env"]
+    },
+    {
+      "file": "services/logActions.server.ts",
+      "exports": [
+        "deleteLog",
+        "listLogs",
+        "notifyLog",
+        "refineLog",
+        "submitLog",
+        "updateLog",
+        "uploadCover"
+      ]
+    }
+  ],
+  "duplicates": {
+    "threshold": 2
+  },
+  "health": {
+    "ignore": ["tests/**", "**/*.test.ts", "**/*.test.tsx"],
+    "maxCyclomatic": 10,
+    "maxCognitive": 10
+  },
+  "rules": {
+    "absent-component-props": "error",
+    "constant-parameters": "error",
+    "deprecated-exports-in-use": "error",
+    "duplicate-prop-shape": "error",
+    "prop-drilling": "error",
+    "require-suppression-reason": "error",
+    "test-only-exports": "error",
+    "thin-wrapper": "error",
+    "unused-protected-class-members": "error"
+  }
 }
