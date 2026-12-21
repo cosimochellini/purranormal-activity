@@ -41,7 +41,7 @@ const randomMagicalText = () => randomItem(magicalTexts)
 
 const MagicalLoadingOverlay = () => {
   const [elapsedTime, setElapsedTime] = useState(0)
-  const [magicalText, setMagicalText] = useState(randomMagicalText())
+  const [magicalText, setMagicalText] = useState(randomMagicalText)
 
   // Timer effect for when image is being created
   useEffect(() => {
@@ -84,7 +84,7 @@ const MagicalLoadingOverlay = () => {
         >
           {/* Magical Progress Fill */}
           <div
-            className="h-full bg-linear-to-r from-purple-400 via-pink-400 to-blue-400 rounded-full shadow-lg transition-all duration-1000 ease-out relative"
+            className="h-full bg-linear-to-r from-purple-400 via-pink-400 to-blue-400 rounded-full shadow-lg transition-[width] duration-1000 ease-out relative"
             style={{ width: `${getProgressPercentage(elapsedTime)}%` }}
           >
             {/* Animated sparkles */}
@@ -157,7 +157,7 @@ export function EventImage({ log, ...props }: Omit<EventImageProps, 'src' | 'alt
   return (
     <div className="relative" data-nav-error={navError ? 'true' : undefined}>
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: hidden easter egg should only react to pointer clicks */}
-      <img
+      <img // react-doctor-disable-line no-noninteractive-element-interactions
         {...(imageProps as React.ImgHTMLAttributes<HTMLImageElement>)}
         src={image}
         // Only a real cover is described: the placeholder and the error image are decoration.

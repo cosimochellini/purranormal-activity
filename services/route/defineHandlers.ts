@@ -285,7 +285,10 @@ export const defineHandlers = <C extends ConfigMapInternal>(
         const rawQuery = methodConfig.query ? readQuery(ctx.request) : undefined
         const rawParams = methodConfig.params ? (ctx.params ?? {}) : undefined
 
+        // Sequential on purpose: each call appends to `errors` in slot order.
+        // react-doctor-disable-next-line async-parallel
         const parsedBody = await parseSlot(methodConfig.body, rawBody, errors)
+        // react-doctor-disable-next-line server-sequential-independent-await
         const parsedQuery = await parseSlot(methodConfig.query, rawQuery, errors)
         const parsedParams = await parseSlot(methodConfig.params, rawParams, errors)
 

@@ -63,4 +63,16 @@ describe('RadioOption', () => {
     fireEvent.click(input)
     expect(onAnswerChange).toHaveBeenCalledWith('ghost-type', 'Other')
   })
+
+  it('groups the options of one question so the browser treats them as one choice', () => {
+    render(
+      <>
+        <RadioOption question="q1" answer="" availableAnswer="a" onAnswerChange={vi.fn()} />
+        <RadioOption question="q1" answer="" availableAnswer="b" onAnswerChange={vi.fn()} />
+        <RadioOption question="q2" answer="" availableAnswer="c" onAnswerChange={vi.fn()} />
+      </>,
+    )
+    const names = screen.getAllByRole('radio').map((el) => (el as HTMLInputElement).name)
+    expect(names).toEqual(['q1', 'q1', 'q2'])
+  })
 })

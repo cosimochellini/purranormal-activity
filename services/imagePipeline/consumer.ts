@@ -58,6 +58,7 @@ export const createQueueConsumer = (deps: QueueConsumerDeps) => {
           source: job.source,
         })
         try {
+          // react-doctor-disable-next-line async-await-in-loop -- each message is settled before the next one
           await deps.pipeline.abandon(job.logId, 'Image generation dead-lettered')
         } catch (error) {
           log.error('imageQueue: abandon threw in the dead-letter branch', {

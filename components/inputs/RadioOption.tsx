@@ -13,19 +13,22 @@ interface RadioInputProps {
   answer: string
   onChange: () => void
   id: string
+  name: string
 }
 
 const activeClasses = cn('border-purple-400 bg-purple-500/20', 'after:opacity-100 after:scale-100')
 
 const defaultClasses = cn('after:opacity-0 after:scale-0')
 
-function RadioInput({ availableAnswer, answer, onChange, id }: RadioInputProps) {
+function RadioInput({ availableAnswer, answer, onChange, id, name }: RadioInputProps) {
   const active = answer === availableAnswer
 
   return (
     <div className="relative flex items-center justify-center">
+      {/* react-doctor-disable-next-line control-has-associated-label -- RadioOption wraps this input in its <label> */}
       <input
         id={id}
+        name={name}
         type="radio"
         value={availableAnswer}
         checked={active}
@@ -86,6 +89,7 @@ export function RadioOption({
         answer={answer}
         onChange={handleChange}
         id={inputId}
+        name={question}
       />
       <RadioLabel availableAnswer={availableAnswer} answer={answer}>
         {availableAnswer}

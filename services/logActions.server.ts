@@ -142,9 +142,9 @@ export const submitLog = (input: unknown): Promise<LogSubmitResponse> =>
 
     // Every realistic failure here is the categories DB read; keep the explicit
     // DB copy rather than letting the thrown-error matcher guess.
-    let allCategoryIds: number[]
+    let allCategoryIds: Set<number>
     try {
-      allCategoryIds = (await storyForge.categories()).map((c) => c.id)
+      allCategoryIds = new Set((await storyForge.categories()).map((c) => c.id))
     } catch (error) {
       logger.error('storyForge.categories() failed during submit:', error)
       return {
@@ -157,7 +157,7 @@ export const submitLog = (input: unknown): Promise<LogSubmitResponse> =>
     // happens on the queue consumer, so this returns in milliseconds.
     const { id, enqueued } = await imagePipeline.submit({
       draft: { title, description, imageDescription },
-      categoryIds: categories.map((c) => c.id).filter((cid) => allCategoryIds.includes(cid)),
+      categoryIds: categories.map((c) => c.id).filter((cid) => allCategoryIds.has(cid)),
     })
 
     // The row is saved and the cron sweeper will pick it up, but a failed
