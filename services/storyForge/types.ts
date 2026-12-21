@@ -49,7 +49,7 @@ export interface CategoriesPort {
 
 export interface LlmCall {
   model: string
-  /** Static instructions (role, rules): identical across calls, so they cache. */
+  /** Instructions (role, rules): stable prefix first, so the provider can cache it. */
   instructions: string
   /** The user's data only. */
   prompt: string

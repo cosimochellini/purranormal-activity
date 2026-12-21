@@ -1,5 +1,5 @@
 import { openai } from '@ai-sdk/openai'
-import { generateText, NoObjectGeneratedError, Output } from 'ai'
+import { generateText, NoObjectGeneratedError, NoOutputGeneratedError, Output } from 'ai'
 import { logger } from '@/utils/logger'
 import type { LlmCall, LlmPort } from './types'
 
@@ -33,11 +33,11 @@ export const defaultLlm: LlmPort = {
         ...callSettings(opts),
         output: Output.object({ schema }),
       })
-      return output ?? null
+      return output
     } catch (error) {
-      // Refusal, truncated JSON or a schema mismatch: no usable object.
-      if (NoObjectGeneratedError.isInstance(error)) {
-        logger.warn('llm.object: no object generated', error.finishReason, error.text)
+      // Refusal, truncated JSON, a schema mismatch or no text at all: no usable object.
+      if (NoObjectGeneratedError.isInstance(error) || NoOutputGeneratedError.isInstance(error)) {
+        logger.warn('llm.object: no object generated', error)
         return null
       }
       throw error

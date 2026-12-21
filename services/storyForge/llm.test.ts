@@ -1,23 +1,28 @@
 import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
-const { generateText, NoObjectGeneratedError } = vi.hoisted(() => {
+const { generateText, NoObjectGeneratedError, NoOutputGeneratedError } = vi.hoisted(() => {
   class NoObjectGeneratedError extends Error {
-    finishReason = 'content-filter'
-    text = 'refused'
     static isInstance(error: unknown) {
       return error instanceof NoObjectGeneratedError
+    }
+  }
+  class NoOutputGeneratedError extends Error {
+    static isInstance(error: unknown) {
+      return error instanceof NoOutputGeneratedError
     }
   }
   return {
     generateText: vi.fn(async (_opts: unknown) => ({ text: 'ok', output: { a: 1 } })),
     NoObjectGeneratedError,
+    NoOutputGeneratedError,
   }
 })
 
 vi.mock('ai', () => ({
   generateText,
   NoObjectGeneratedError,
+  NoOutputGeneratedError,
   Output: { object: (opts: unknown) => ({ kind: 'object', opts }) },
 }))
 vi.mock('@ai-sdk/openai', () => ({ openai: (id: string) => ({ id }) }))
@@ -56,6 +61,11 @@ describe('defaultLlm.object', () => {
 
   it('returns null when no object was generated', async () => {
     generateText.mockRejectedValueOnce(new NoObjectGeneratedError())
+    await expect(defaultLlm.object({ ...call, schema })).resolves.toBeNull()
+  })
+
+  it('returns null when the model produced no output at all', async () => {
+    generateText.mockRejectedValueOnce(new NoOutputGeneratedError())
     await expect(defaultLlm.object({ ...call, schema })).resolves.toBeNull()
   })
 

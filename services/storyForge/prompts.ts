@@ -6,9 +6,9 @@ import { APP_URL } from '@/env/public'
 
 /**
  * Every builder returns `instructions` (role, characters, rules) and `prompt`
- * (only the user's data, wrapped in tags). The shared blocks open every set of
- * instructions, so the provider can cache that prefix, and the user's text never
- * reads as instructions.
+ * (only the user's data, wrapped in tags so the model tells it apart from the
+ * rules). Shared blocks come first and per-call values (style, id) last, so the
+ * provider can cache the stable prefix.
  */
 export interface PromptParts {
   instructions: string
@@ -37,6 +37,8 @@ Sei un investigatore del paranormale con trent'anni di carriera: serio, meticolo
 - Al massimo un doppio senso leggero, mai esplicito.
 `.trim()
 
+// Brands, shops and TV series stay in the image prompt on purpose (owner's call):
+// they are part of the joke, and a refusal only costs one regenerated cover.
 const imageRules = (style: ImageStyle) =>
   `
 ## Regole per il prompt dell'immagine
@@ -45,7 +47,7 @@ const imageRules = (style: ImageStyle) =>
 - Ambientazione e oggetti presi dalla storia, con luce e atmosfera; se il luogo non è chiaro, sono a casa.
 - Atmosfera paranormale ma tenera e buffa, mai spaventosa.
 - Niente doppi sensi e niente minacce di mangiare il pulcino: l'immagine è adatta a tutti.
-- Un solo paragrafo in italiano, al massimo ${CHARACTER_LIMITS.IMAGE_PROMPT} parole, che termina con "Stile: ${style}".
+- Un solo paragrafo in italiano, al massimo ${CHARACTER_LIMITS.IMAGE_PROMPT_WORDS} parole, che termina con "Stile: ${style}".
 `.trim()
 
 const tag = (name: string, body: string) => `<${name}>\n${body}\n</${name}>`

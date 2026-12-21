@@ -4,6 +4,8 @@ import { LogStatus } from '@/data/enum/logStatus'
 import type { Category, LogWithCategories } from '@/db/schema'
 
 vi.mock('@/drizzle', () => ({ db: {} }))
+// Pinned: the real value comes from the developer's .env.
+vi.mock('@/env/public', () => ({ APP_URL: 'https://app.test' }))
 vi.mock('ai', () => ({ generateText: vi.fn(async () => ({ text: '' })) }))
 vi.mock('@ai-sdk/openai', () => {
   const fn = vi.fn((id: string) => ({ id }))
@@ -482,7 +484,7 @@ describe('prompt snapshots', () => {
       - Ambientazione e oggetti presi dalla storia, con luce e atmosfera; se il luogo non è chiaro, sono a casa.
       - Atmosfera paranormale ma tenera e buffa, mai spaventosa.
       - Niente doppi sensi e niente minacce di mangiare il pulcino: l'immagine è adatta a tutti.
-      - Un solo paragrafo in italiano, al massimo 200 parole, che termina con "Stile: anime".",
+      - Un solo paragrafo in italiano, al massimo 120 parole, che termina con "Stile: anime".",
         "model": "gpt-6.1-terra",
         "prompt": "<descrizione>
       A purple kitten teleported the chick
@@ -524,7 +526,7 @@ describe('prompt snapshots', () => {
       - Ambientazione e oggetti presi dalla storia, con luce e atmosfera; se il luogo non è chiaro, sono a casa.
       - Atmosfera paranormale ma tenera e buffa, mai spaventosa.
       - Niente doppi sensi e niente minacce di mangiare il pulcino: l'immagine è adatta a tutti.
-      - Un solo paragrafo in italiano, al massimo 200 parole, che termina con "Stile: gibhili".
+      - Un solo paragrafo in italiano, al massimo 120 parole, che termina con "Stile: gibhili".
 
       Rispondi solo con il prompt, senza introduzioni né virgolette.",
         "model": "gpt-6.1-terra",
@@ -563,7 +565,7 @@ describe('prompt snapshots', () => {
       1. Prima riga esattamente: #DAY 42
       2. Il titolo in <b>, con una o due emoji legate all'evento.
       3. Un teaser breve e misterioso, massimo 500 caratteri: anticipa senza svelare come va a finire.
-      4. Un link <a href="http://localhost:3000/21"> con un testo invitante, massimo 100 caratteri, che susciti curiosità e un po' di tenerezza per il pulcino.
+      4. Un link <a href="https://app.test/21"> con un testo invitante, massimo 100 caratteri, che susciti curiosità e un po' di tenerezza per il pulcino.
 
       Tono giocoso ma misterioso, in italiano.",
         "model": "gpt-6-luna",
