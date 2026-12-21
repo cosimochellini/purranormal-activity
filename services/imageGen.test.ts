@@ -24,6 +24,12 @@ describe('generateImageBase64', () => {
     } as never)
     const result = await generateImageBase64('a prompt')
     expect(result).toBe('AAA')
+    expect(generateImage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        model: { image: 'gpt-image-2.6-flare' },
+        providerOptions: { openai: { quality: 'medium' } },
+      }),
+    )
   })
 
   it("throws 'Image generation failed' when the model returns no image", async () => {

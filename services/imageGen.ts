@@ -5,10 +5,12 @@ import { logger } from '@/utils/logger'
 export async function generateImageBase64(imagePrompt: string) {
   try {
     const result = await generateImage({
-      model: openai.image('gpt-image-2'),
+      model: openai.image('gpt-image-2.6-flare'),
       prompt: imagePrompt,
       n: 1,
       size: '1024x1024',
+      // Pinned: the provider default `auto` picks a quality (and a price) per prompt.
+      providerOptions: { openai: { quality: 'medium' } },
     })
 
     const imageData = result.images[0]?.base64

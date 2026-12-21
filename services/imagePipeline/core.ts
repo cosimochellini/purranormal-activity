@@ -60,7 +60,7 @@ const causeToErrorString = (cause: unknown): string => {
 // second identical failure and a second bill.
 const NON_RETRYABLE_STATUS = new Set([400, 403, 404, 422])
 
-// Provider prose for moderation-style rejections. gpt-image-2 refusals arrive
+// Provider prose for moderation-style rejections. gpt-image refusals arrive
 // as prose, not as a machine-readable code, so a text probe is the only signal
 // available at this seam.
 const NON_RETRYABLE_TEXT = /content[\s_-]?policy|moderation|safety system|invalid[\s_-]?prompt/i

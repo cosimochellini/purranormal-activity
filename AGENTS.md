@@ -8,7 +8,7 @@ Instructions for coding agents. Setup, dev server, deploy and every `pnpm` scrip
 
 Purranormal Activity is a whimsical web app for documenting paranormal events caused by a
 magical kitten. Users submit an event description; OpenAI enriches it into a title,
-description, categories and a `gpt-image-2` cover image.
+description, categories and a `gpt-image-2.6-flare` cover image.
 
 **Live**: https://purranormal-activity.grandekello.workers.dev (Cloudflare Workers)
 
@@ -21,8 +21,9 @@ Exact versions live in `package.json`; `.nvmrc` pins Node and `packageManager` p
 - **Runtime/deploy**: Cloudflare Workers via `wrangler deploy`
 - **Database**: Turso (SQLite) + Drizzle ORM
 - **Styling**: Tailwind CSS v4, theme tokens in `start/globals.css` (`@theme`)
-- **AI**: OpenAI via the Vercel AI SDK — `gpt-5.6-terra` (log details, image prompts),
-  `gpt-5.6-luna` (refine questions, Telegram messages), `gpt-image-2` (images)
+- **AI**: OpenAI via the Vercel AI SDK — `gpt-6.1-terra` (log details, image prompts),
+  `gpt-6-luna` (refine questions, Telegram messages), both at `reasoning: 'low'`;
+  `gpt-image-2.6-flare` at `quality: 'medium'` (images)
 - **Background work**: Cloudflare Queues (`purranormal-image-jobs` + dead-letter) and a 5-minute cron
 - **Storage**: Cloudflare R2 through the native `IMAGES` bucket binding
 - **Lint/format**: Biome (single quotes, `semicolons: asNeeded`, 2-space indent, 100-char lines);
@@ -68,9 +69,9 @@ unrelated commits.
 Image generation runs on a Cloudflare Queue, never inside a request.
 
 1. User submits an event description via `/new`
-2. `submitLog` server function — `storyForge.logDetails` (`gpt-5.6-terra`) produces title, description, categories and `imageDescription`
+2. `submitLog` server function — `storyForge.logDetails` (`gpt-6.1-terra`) produces title, description, categories and `imageDescription`
 3. `imagePipeline.submit` inserts the row with status `Created`, links categories, and enqueues `{ v: 1, logId, source }` on `IMAGE_QUEUE`. The response returns immediately
-4. The queue consumer (`start/server.ts` → `services/imagePipeline/consumer.ts`) hands each message to `generateImageFor`, which claims one attempt atomically, then generates: `storyForge.imagePrompt` if `imageDescription` is empty → `gpt-image-2` → R2 `put` at `<logId>/cover.webp` → status `ImageGenerated`
+4. The queue consumer (`start/server.ts` → `services/imagePipeline/consumer.ts`) hands each message to `generateImageFor`, which claims one attempt atomically, then generates: `storyForge.imagePrompt` if `imageDescription` is empty → `gpt-image-2.6-flare` → R2 `put` at `<logId>/cover.webp` → status `ImageGenerated`
 5. On a _transient_ failure the row stays `Created` and the message is retried once after 30s. On a deterministic failure (moderation refusal, storyForge `validation`, missing row) or once the budget is spent, the row becomes `Error`
 6. Two backstops: the dead-letter queue consumer forces a stuck row out of `Created`, and a 5-minute cron (`imagePipeline.sweep`) re-enqueues rows whose message was lost and abandons rows whose budget is gone
 7. `/$id` mounts `ImageStatusPoller`, which re-runs the route loader on a 3s/6s/12s backoff (10 polls each) until the status changes, and gives up after 30 polls (~3.5 min)

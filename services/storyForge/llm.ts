@@ -7,6 +7,9 @@ import type { LlmPort } from './types'
 // tokens, hence the headroom), and a hung call cannot hold a request open.
 const MAX_OUTPUT_TOKENS = 8000
 const TIMEOUT_MS = 60_000
+// Short creative outputs need little reasoning; the default (medium) bills more
+// reasoning tokens and latency for no visible gain.
+const REASONING = 'low'
 
 export const defaultLlm: LlmPort = {
   async text({ model, prompt }) {
@@ -14,6 +17,7 @@ export const defaultLlm: LlmPort = {
       model: openai(model),
       prompt,
       maxOutputTokens: MAX_OUTPUT_TOKENS,
+      reasoning: REASONING,
       abortSignal: AbortSignal.timeout(TIMEOUT_MS),
     })
     return text ?? ''
