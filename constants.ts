@@ -49,6 +49,12 @@ export const UPLOAD_LIMITS = {
 } as const
 
 // UI configuration
+/**
+ * Language of AI-generated content (titles, descriptions, follow-up questions):
+ * the storyForge prompts write Italian while the UI copy is English.
+ */
+export const CONTENT_LANG = 'it'
+
 export const UI_CONFIG = {
   /** Default textarea rows for initial log form */
   TEXTAREA_ROWS_SMALL: 4,

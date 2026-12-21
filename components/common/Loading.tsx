@@ -1,18 +1,19 @@
 import LoadingImage from '@/images/loading.webp'
 import { toAssetSrc } from '@/utils/image'
 
-export function Loading() {
+export function Loading({ label = 'Summoning the spirits…' }: { label?: string }) {
   const src = toAssetSrc(LoadingImage)
 
   return (
-    <div className="flex justify-center items-center min-h-96">
+    <div role="status" className="flex min-h-96 flex-col items-center justify-center gap-4">
       <img
         src={src}
-        alt="Loading..."
+        alt=""
         width={140}
         height={140}
-        className="w-40 h-40 animate-spin-slow rounded-full shadow-lg shadow-purple-500/50 transition-transform duration-500"
+        className="h-40 w-40 animate-spin-slow rounded-full shadow-page"
       />
+      <p className="text-purple-200/90">{label}</p>
     </div>
   )
 }
