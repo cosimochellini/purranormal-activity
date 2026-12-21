@@ -481,7 +481,6 @@ describe('prompt snapshots', () => {
       - Il pulcino coraggioso è visibile ma secondario: piccolo pulcino giallo, mostra la sua reazione (si nasconde, guarda a bocca aperta, corre ad aiutare) e dove si trova rispetto alla micio.
       - Ambientazione e oggetti presi dalla storia, con luce e atmosfera; se il luogo non è chiaro, sono a casa.
       - Atmosfera paranormale ma tenera e buffa, mai spaventosa.
-      - Nessuna scritta, testo o lettera nell'immagine.
       - Niente doppi sensi e niente minacce di mangiare il pulcino: l'immagine è adatta a tutti.
       - Un solo paragrafo in italiano, al massimo 200 parole, che termina con "Stile: anime".",
         "model": "gpt-6.1-terra",
@@ -524,7 +523,6 @@ describe('prompt snapshots', () => {
       - Il pulcino coraggioso è visibile ma secondario: piccolo pulcino giallo, mostra la sua reazione (si nasconde, guarda a bocca aperta, corre ad aiutare) e dove si trova rispetto alla micio.
       - Ambientazione e oggetti presi dalla storia, con luce e atmosfera; se il luogo non è chiaro, sono a casa.
       - Atmosfera paranormale ma tenera e buffa, mai spaventosa.
-      - Nessuna scritta, testo o lettera nell'immagine.
       - Niente doppi sensi e niente minacce di mangiare il pulcino: l'immagine è adatta a tutti.
       - Un solo paragrafo in italiano, al massimo 200 parole, che termina con "Stile: gibhili".
 
