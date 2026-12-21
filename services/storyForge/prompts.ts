@@ -7,7 +7,7 @@ import { APP_URL } from '@/env/public'
 /**
  * Every builder returns `instructions` (role, characters, rules) and `prompt`
  * (only the user's data, wrapped in tags so the model tells it apart from the
- * rules). Shared blocks come first and per-call values (style, id) last, so the
+ * rules). Shared blocks come first and per-call values (style, id) mostly last, so the
  * provider can cache the stable prefix.
  */
 export interface PromptParts {
