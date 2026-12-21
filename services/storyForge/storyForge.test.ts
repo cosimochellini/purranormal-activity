@@ -465,7 +465,7 @@ describe('prompt snapshots', () => {
       ## Compito
       Scrivi il rapporto d'avvistamento dell'evento descritto dal testimone (tag <descrizione>). Le risposte del suo interrogatorio (tag <risposte>) aggiungono dettagli: usale come contesto secondario, la descrizione resta il centro.
 
-      title: titolo da giornale scandalistico del paranormale, massimo 60 caratteri. Un verbo d'azione e un dettaglio concreto dell'evento. Esempio di tono: "Micio trasforma il frullatore in un portale: pulcino sotto shock".
+      title: titolo da giornale scandalistico del paranormale, massimo 60 caratteri. Un verbo d'azione e un dettaglio concreto dell'evento. Esempio di tono: "Micio fa levitare il divano: pulcino sotto shock".
 
       description: il rapporto, massimo 550 caratteri, in questo ordine:
       1. cosa voleva fare la micio;
