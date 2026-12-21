@@ -1,7 +1,7 @@
 import { IconCat, IconCrystalBall, IconFeather, IconMenu2 } from '@tabler/icons-react'
 import { useLocation } from '@tanstack/react-router'
 import cn from 'classnames'
-import type { ReactNode } from 'react'
+import type { Dispatch, ReactNode, RefObject, SetStateAction } from 'react'
 import { memo, useEffect, useRef, useState } from 'react'
 import { TransitionLink } from './TransitionLink'
 
@@ -81,18 +81,15 @@ const MenuItemComponent = memo(({ to, icon: Icon, label, isOpen, index }: MenuIt
   )
 })
 
-export function FloatingMenu() {
-  const [isOpen, setIsOpen] = useState(false)
-  const navRef = useRef<HTMLElement>(null)
-  const toggleRef = useRef<HTMLButtonElement>(null)
-  const pathname = useLocation({ select: (location) => location.pathname })
+interface DismissOptions {
+  isOpen: boolean
+  setIsOpen: Dispatch<SetStateAction<boolean>>
+  navRef: RefObject<HTMLElement | null>
+  toggleRef: RefObject<HTMLButtonElement | null>
+}
 
-  // A navigation closes the menu.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs on route change only
-  useEffect(() => {
-    setIsOpen(false)
-  }, [pathname])
-
+/** Escape and a press outside the nav close the menu; Escape gives focus back to the toggle. */
+function useDismiss({ isOpen, setIsOpen, navRef, toggleRef }: DismissOptions) {
   useEffect(() => {
     if (!isOpen) return
 
@@ -111,7 +108,21 @@ export function FloatingMenu() {
       document.removeEventListener('keydown', onKeyDown)
       document.removeEventListener('pointerdown', onPointerDown)
     }
-  }, [isOpen])
+  }, [isOpen, setIsOpen, navRef, toggleRef])
+}
+
+export function FloatingMenu() {
+  const [isOpen, setIsOpen] = useState(false)
+  const navRef = useRef<HTMLElement>(null)
+  const toggleRef = useRef<HTMLButtonElement>(null)
+  useDismiss({ isOpen, setIsOpen, navRef, toggleRef })
+  const pathname = useLocation({ select: (location) => location.pathname })
+
+  // A navigation closes the menu.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs on route change only
+  useEffect(() => {
+    setIsOpen(false)
+  }, [pathname])
 
   return (
     <nav

@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { ARRAY_LIMITS, CHARACTER_LIMITS, UI_CONFIG, VALIDATION_MESSAGES } from '@/constants'
 import { refineLog as refineLogFn } from '@/start/services/logs'
 import { logger } from '../../utils/logger'
+import { FormError } from '../common/FormError'
 import { Loading } from '../common/Loading'
 import { SpookyButton } from '../common/SpookyButton'
 import { SpookyCard } from '../common/SpookyCard'
@@ -27,8 +28,13 @@ const descriptionSchema = z.object({
     }),
 })
 
-export function InitialSection({ onNext, description: initialDescription }: StateSectionProps) {
-  const [description, setDescription] = useState(initialDescription ?? '')
+const requestErrorMessage = (error: unknown): string =>
+  error instanceof Error && error.message === VALIDATION_MESSAGES.TOO_MANY_ATTEMPTS
+    ? VALIDATION_MESSAGES.TOO_MANY_ATTEMPTS
+    : 'Unable to connect to the server. Please check your connection and try again.'
+
+/** Validates the text and asks for the follow-up questions. */
+function useRefineLog(onNext: StateSectionProps['onNext']) {
   // A problem with the text (validation) sits under the field; a failed request
   // sits above the button, with the same button as the retry.
   const [fieldError, setFieldError] = useState<string | null>(null)
@@ -36,10 +42,7 @@ export function InitialSection({ onNext, description: initialDescription }: Stat
   const [isSubmitting, setIsSubmitting] = useState(false)
   const refineLog = useServerFn(refineLogFn)
 
-  const remainingChars = CHARACTER_LIMITS.REFINEMENT_DESCRIPTION - description.length
-
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
+  const refine = async (description: string) => {
     setFieldError(null)
     setRequestError(null)
 
@@ -67,21 +70,31 @@ export function InitialSection({ onNext, description: initialDescription }: Stat
       onNext?.({ description: validationResult.data.description, questions })
     } catch (error) {
       logger.error('Failed to refine log:', error)
-      const rateLimited =
-        error instanceof Error && error.message === VALIDATION_MESSAGES.TOO_MANY_ATTEMPTS
-      setRequestError(
-        rateLimited
-          ? VALIDATION_MESSAGES.TOO_MANY_ATTEMPTS
-          : 'Unable to connect to the server. Please check your connection and try again.',
-      )
+      setRequestError(requestErrorMessage(error))
     } finally {
       setIsSubmitting(false)
     }
   }
 
+  const clearFieldError = () => setFieldError(null)
+
+  return { refine, isSubmitting, fieldError, requestError, clearFieldError }
+}
+
+export function InitialSection({ onNext, description: initialDescription }: StateSectionProps) {
+  const [description, setDescription] = useState(initialDescription ?? '')
+  const { refine, isSubmitting, fieldError, requestError, clearFieldError } = useRefineLog(onNext)
+
+  const remainingChars = CHARACTER_LIMITS.REFINEMENT_DESCRIPTION - description.length
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    return refine(description)
+  }
+
   const handleDescriptionChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setDescription(e.target.value)
-    setFieldError(null)
+    clearFieldError()
   }
 
   if (isSubmitting) return <Loading label="Conjuring a few questions…" />
@@ -118,11 +131,7 @@ export function InitialSection({ onNext, description: initialDescription }: Stat
           </p>
         </div>
 
-        {requestError && (
-          <p role="alert" className="rounded-md bg-red-950/60 p-3 text-sm text-red-200">
-            {requestError}
-          </p>
-        )}
+        {requestError && <FormError message={requestError} />}
 
         <SpookyButton type="submit" fullWidth>
           {requestError ? 'Try again' : 'Continue'}

@@ -14,6 +14,23 @@ const categoryIconsPromise = import('./Icons').then((module) => module.categoryI
 
 const rootRoute = getRouteApi('__root__')
 
+function CategoryTooltip({ name }: { name: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={classNames(
+        'absolute -top-12 left-1/2 z-10 -translate-x-1/2 px-3 py-2',
+        'rounded-lg bg-deep-purple-900 border border-purple-400/30',
+        'text-sm text-purple-100 whitespace-nowrap',
+        'opacity-0 group-hover/tooltip:opacity-100 group-focus-within/tooltip:opacity-100',
+        'transition-opacity duration-300 pointer-events-none',
+      )}
+    >
+      {name}
+    </div>
+  )
+}
+
 export function Category({ category, iconOnly = false, selected, onClick }: CategoryProps) {
   const categoryIcons = use(categoryIconsPromise)
   const categories = rootRoute.useLoaderData()
@@ -65,20 +82,7 @@ export function Category({ category, iconOnly = false, selected, onClick }: Cate
         <span className={iconOnly ? 'sr-only' : undefined}>{name}</span>
       </button>
 
-      {iconOnly && (
-        <div
-          aria-hidden="true"
-          className={classNames(
-            'absolute -top-12 left-1/2 z-10 -translate-x-1/2 px-3 py-2',
-            'rounded-lg bg-deep-purple-900 border border-purple-400/30',
-            'text-sm text-purple-100 whitespace-nowrap',
-            'opacity-0 group-hover/tooltip:opacity-100 group-focus-within/tooltip:opacity-100',
-            'transition-opacity duration-300 pointer-events-none',
-          )}
-        >
-          {name}
-        </div>
-      )}
+      {iconOnly && <CategoryTooltip name={name} />}
     </div>
   )
 }
